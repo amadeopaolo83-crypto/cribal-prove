@@ -5478,4 +5478,137 @@ td select,td input:not([type=checkbox]):not([type=radio]),td textarea{max-width:
 td label>select,td label>span{max-width:100%}
 }
 </style>
-<div id="verLabel" style="text-align:center;font:600 12px/1.3 system-ui,Arial,sans-serif;color:var(--muted,#667);padding:14px 8px 96px;opacity:.9">v29 + mobile · 30/11/2026</div>
+<!-- ===== v29 + mobile 2 (30-11-2026): secondo giro solo telefono (max-width 700px): allineamenti, spazi, tabelle a schede, planner a colori; il layout da computer non cambia ===== -->
+<style id="mobile-v29m2">
+.pk30{display:none}
+@media (max-width:700px){
+/* 4) più spazio ai lati: margini del corpo e dei riquadri ridotti */
+html body{margin:0!important;padding-left:max(8px,env(safe-area-inset-left,0px))!important;padding-right:max(8px,env(safe-area-inset-right,0px))!important}
+html body .card,html body section.card,html body details.card{padding:12px!important}
+html body .card.hasgear29,html body section.card.hasgear29,html body details.card.hasgear29{padding-right:12px!important}
+html body .hasgear29>:first-child:not(.btn){margin-right:50px}
+html body section.card:has(.pk30)>div:first-child .chips:has(>button[onclick^="sqNav"]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;width:100%}
+html body section.card:has(.pk30)>div:first-child .chips:has(>button[onclick^="sqNav"])>b{grid-column:1/-1;order:-1;text-align:center}
+html body section.card:has(.pk30)>div:first-child .chips:has(>button[onclick^="sqNav"])>button{min-width:0;padding:0 6px;white-space:normal;line-height:1.15}
+html body .tw{border-radius:10px}
+/* 6) testata: titolo + tre linee a tutta larghezza, tre linee sul bordo destro */
+html body #bar .logo{display:flex!important;flex:1 1 100%;width:100%;max-width:100%;align-items:center;gap:8px;margin:0;box-sizing:border-box}
+html body #bar .logo>b{flex:0 1 auto;min-width:0}
+html body #bar .logo>span{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body #bar #menuBtn{margin-left:auto!important;margin-right:0!important;flex:0 0 auto}
+/* 1) controlli della testata: righe ordinate, stessa larghezza, a Medio e a Grande */
+html body #bar.open .hdr-main{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:8px;width:100%;align-items:stretch;box-sizing:border-box}
+html body #bar .hdr-main>.btn{min-height:48px;margin:0;white-space:normal;line-height:1.2;box-sizing:border-box}
+html body #bar .hdr-main>.btn:last-child{padding-left:18px;padding-right:18px}
+html body #bar .hdr-main>.btn:first-child{grid-column:1;grid-row:1}
+html body #bar .hdr-main>.btn:last-child:not(:first-child){grid-column:2;grid-row:1}
+html body #rs-nav{padding:0!important;margin:0!important;max-width:100%!important}
+html body #bar .hdr-main>.fsg,html body #bar .hdr-main>.seg{grid-column:1/-1;width:100%;box-sizing:border-box}
+html body #bar .hdr-main>.fsg{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center}
+html body #bar .hdr-main .seg{display:flex;width:100%}
+html body #bar .hdr-main .seg button{flex:1 1 0;min-width:0;min-height:48px;padding:0 6px;white-space:nowrap;margin:0}
+html body #bar .demo-tools{width:100%;box-sizing:border-box}
+/* 1) filtri Cerca / Da fare: stesso bordo sinistro e destro del resto della pagina */
+html body .rs-ptop{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:6px 0;width:100%;box-sizing:border-box}
+html body .rs-ptop .rs-search{flex:1 1 140px;min-width:0;margin:0}
+html body .rs-ptop .rs-todo{flex:1 1 auto;margin:0;justify-content:center;min-height:48px}
+html body.fs-g .rs-ptop .rs-search{flex:1 1 100%}
+html body.fs-g .rs-ptop .rs-todo{flex:1 1 100%}
+/* 1) «Visibile a»: due colonne uguali, caselle sempre allineate */
+html body .vis{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px;padding:8px 10px;box-sizing:border-box}
+html body .vis>b{grid-column:1/-1}
+html body .vis>*{margin:0!important;min-width:0}
+html body .vis label{display:flex!important;align-items:center;gap:10px;min-height:48px;white-space:normal;width:auto}
+/* 2) elenchi a righe (I miei turni, impegni): data a sinistra in colonna fissa, dettaglio accanto, tutta la larghezza */
+html body #main .card>.row:not(:has(>button)){display:grid!important;grid-template-columns:88px minmax(0,1fr);gap:2px 12px;align-items:center;justify-content:stretch}
+html body #main .card>.row:not(:has(>button))>:only-child{grid-column:1/-1}
+html body #main .card>.row:not(:has(>button))>:nth-child(n+3){grid-column:2}
+html body #main .card>.row:not(:has(>button))>span:last-child{margin-left:0!important;text-align:left!important}
+/* 3) tabelle: schede impilate, niente scorrimento di lato */
+html body .tw:has(>table.cardtbl){border:0;background:none;overflow:visible!important}
+html body table.cardtbl td{overflow-wrap:anywhere}
+html body table.cardtbl td>.btn{margin-left:auto}
+html body table.cardtbl tr{border-width:1px;padding:6px 10px}
+/* 3) copertura della settimana (tabellone): una scheda per turno, un giorno per riga, niente scorrimento di lato */
+html body .tw:has(>table.tur29),html body .tw:has(>table.dis29){border:0!important;background:none!important;overflow:visible!important}
+html body .tw>table.tur29,html body .tw>table.tur29 tbody,html body .tw>table.dis29,html body .tw>table.dis29 tbody{display:block!important;width:100%!important;min-width:0!important}
+html body .tw>table.tur29 thead,html body .tw>table.dis29 thead{display:none!important}
+html body .tw>table.tur29 tr,html body .tw>table.dis29 tr{display:block;margin:0 0 12px;border:1px solid var(--line);border-radius:12px;background:var(--surf);padding:4px 10px 6px;overflow:hidden}
+html body .tw>table.tur29 td,html body .tw>table.dis29 td{display:block;min-width:0!important;width:auto!important;border:0!important;padding:0!important;text-align:left!important}
+html body .tw>table.tur29 td:first-child,html body .tw>table.dis29 td:first-child{padding:8px 0 6px!important;font-size:16px}
+html body .tw>table.tur29 td.c,html body .tw>table.dis29 td.c{display:grid;grid-template-columns:62px minmax(0,1fr);gap:4px 10px;align-items:center;padding:8px 0!important;border-top:1px solid var(--line)!important}
+html body .tw>table.tur29 td.c:not(:has(.cov)){display:none}
+html body .tw>table.dis29 td.c .cell4{display:flex;gap:6px;min-width:0}
+html body .tw>table.dis29 td.c .cell4>button{flex:1 1 0;min-width:0;min-height:48px}
+html body .tw>table.dis29 .dis29x{overflow-wrap:anywhere;white-space:normal}
+html body .tw>table.tur29 td.c::before,html body .tw>table.dis29 td.c::before{content:attr(data-label);font-weight:700;color:var(--muted);font-size:13px;grid-row:1;align-self:center}
+html body .tw>table.tur29 td.c .cov{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center;justify-content:flex-start;gap:12px;min-width:0;width:auto!important}
+html body .tw>table.tur29 td.c .cov>button:first-child{order:1}html body .tw>table.tur29 td.c .cov>b{order:2;min-width:42px;text-align:center}html body .tw>table.tur29 td.c .cov>button:last-child{order:3}
+html body .tw>table.tur29 td.c .names,html body .tw>table.dis29 td.c .names{grid-column:2;margin:0;font-size:14px!important;overflow-wrap:anywhere}
+/* 3) tabelle senza intestazione (chiave: valore) e riquadri vuoti: vanno a capo dentro lo schermo */
+html body .tw:has(>table:not(:has(thead))),html body .tw:has(>table.empt30){overflow-x:hidden!important}
+html body .tw>table:not(:has(thead)),html body .tw>table.empt30{table-layout:auto!important;width:100%!important;min-width:0!important}
+html body .tw>table:not(:has(thead)):not(.zz) td:not(.zz):not(.yy),html body .tw>table.empt30:not(.zz) td:not(.zz):not(.yy){min-width:0!important;overflow-wrap:anywhere!important;word-break:break-word!important;white-space:normal!important}
+html body .tw>table:not(:has(thead)):not(.zz) td:first-child:not(.yy){width:38%!important}
+html body .tw>table.empt30 thead{display:none}
+/* 5) planner su telefono: settimana intera a colori, senza scritte; si tocca un riquadro per i dettagli */
+html body .wk{display:none!important}
+html body .pk30{display:block;margin:4px 0 10px}
+.pk-g{display:grid;grid-template-columns:28px repeat(7,minmax(0,1fr));gap:6px 4px;align-items:center}
+.pk-g>b{text-align:center;font-size:12px;line-height:1.1;color:var(--muted)}
+.pk-g>b small{display:block;font-size:12px;font-weight:700;color:var(--ink)}
+.pk-r{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.02em}
+.pk-c{position:relative;height:52px;min-width:0;padding:0;border-radius:8px;border:1px solid var(--line);background:var(--surf2,#f3f4f2);cursor:pointer}
+.pk-c.ok{background:var(--ok);border-color:var(--ok)}
+.pk-c.part{background:var(--warn);border-color:var(--warn)}
+.pk-c.zero{background:var(--bad);border-color:var(--bad)}
+.pk-c.sel{outline:3px solid var(--ink);outline-offset:1px}
+html body .pk-c{overflow:visible;min-width:0!important;width:100%;min-height:52px!important;height:52px}
+.pk-c u{display:block;position:absolute;right:-3px;top:-3px;width:14px;height:14px;border-radius:50%;background:var(--blue,#2b5fa8);border:2px solid #fff;box-sizing:border-box}
+.pk-d{margin-top:10px;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surf)}
+.pk-d>b{display:block;margin-bottom:4px}
+.pk-d .pk-b{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.pk-d .pk-b .btn{flex:1 1 120px;min-height:48px}
+.pk-d p{margin:4px 0}
+.pk-d .pk-b .btn.gear{display:none!important}
+}
+</style>
+<script>
+(function(){
+const FN={M:'Mattina',P:'Pomeriggio',S:'Sera',N:'Notte'},ORD=['M','P','S','N'];
+function ov(x,f){const a=hm(x.da)/60,b=hm(x.a)/60,r=HRS[f];return a<r[1]&&b>r[0]}
+window.pk30=function(i,f){const c=S.pk;S.pk=(c&&c.i===i&&c.f===f)?null:{i:i,f:f};redraw()};
+function pkHtml(){
+  const wk=S.wk;let h='<div class="pk30"><div class="pk-g"><i></i>'+DAYS.map((x,i)=>{const d=dayOfWk(wk,i);return '<b>'+x.n.charAt(0)+'<small>'+d.getDate()+'</small></b>'}).join('');
+  ORD.forEach(f=>{h+='<span class="pk-r">'+FN[f].slice(0,3)+'</span>';
+    for(let i=0;i<7;i++){const d=dayOfWk(wk,i),iso=isoOf(d),t=TM.find(t=>t.f===f&&t.gg.includes(i));let cl='none',st='nessun turno';
+      if(t){const c=coverage(wk,t,i);cl=c.n===c.tot?'ok':c.n?'part':'zero';st=cl==='ok'?'coperto':cl==='part'?'parziale':'scoperto'}
+      const man=SQ.some(x=>x.iso===iso&&ov(x,f)),sel=S.pk&&S.pk.i===i&&S.pk.f===f;
+      h+='<button type="button" class="pk-c '+cl+(sel?' sel':'')+'" aria-label="'+DAYS[i].n+' '+d.getDate()+'/'+(d.getMonth()+1)+' '+FN[f]+': '+st+(man?', con squadra manuale':'')+'" onclick="pk30('+i+',\''+f+'\')">'+(man?'<u></u>':'')+'</button>'}});
+  h+='</div>';
+  if(S.pk){const i=S.pk.i,f=S.pk.f,d=dayOfWk(wk,i),iso=isoOf(d),r=HRS[f],t=TM.find(t=>t.f===f&&t.gg.includes(i));
+    h+='<div class="pk-d"><b>'+DAYS[i].n+' '+d.getDate()+'/'+(d.getMonth()+1)+' · '+FN[f]+' ('+pad(r[0])+'–'+pad(r[1]%24)+')</b>';
+    if(t){const c=coverage(wk,t,i),cl=c.n===c.tot?'ok':c.n?'warn':'bad';
+      h+='<p><b>'+esc(t.nome)+'</b> <span class="chip '+cl+'">'+c.n+'/'+c.tot+'</span> '+(c.n<c.tot?'manca '+esc(missTxt(c.miss)):'coperto')+'</p>';
+      if(wk===0){const a=ASSIGN[t.id+'|'+i]||[];if(a.length)h+='<p class="muted">'+a.map(y=>esc(short(y.p))+' ('+y.r+')').join(', ')+'</p>'}
+    }else h+='<p class="muted">Nessun turno previsto in questa fascia.</p>';
+    SQ.filter(x=>x.iso===iso&&ov(x,f)).forEach(x=>{h+='<p><span class="chip blue">Squadra manuale</span> '+esc(x.mz)+' · '+x.da+'–'+x.a+' · '+x.mem.map(m=>esc(short(m.p))+' ('+m.r+')').join(', ')+'</p>'});
+    h+='<div class="pk-b"><button class="btn pri" onclick="openSq(\''+iso+'\','+r[0]+',\''+(t?t.mz:'A1')+'\')">Crea squadra</button><button class="btn" onclick="pk30('+i+',\''+f+'\')">Chiudi</button></div></div>'}
+  return h+'<p class="muted" style="font-size:12px;margin:8px 0 0">Tocca un riquadro per vedere i dettagli. Il pallino blu indica una squadra manuale.</p></div>'}
+const _pl=planner;
+planner=function(){let h=_pl.apply(this,arguments);try{h=h.replace('<div class="wk">',pkHtml()+'<div class="wk">')}catch(e){console.error(e)}return h};
+const _sn=sqNav;sqNav=function(d){S.pk=null;return _sn.apply(this,arguments)};
+/* tabelle del modulo Turni (escluse dal primo giro) anche a schede su telefono */
+function cardAll(){if(innerWidth>820||S.mod==='cal'||S.mod==='dis')return;
+  document.querySelectorAll('#main table').forEach(function(t){
+    if(t.classList.contains('cardtbl')||t.classList.contains('stt')||t.classList.contains('tur29')||t.classList.contains('dis29'))return;
+    if(t.closest('.plan,.pl,[data-nocard]'))return;
+    const hd=[...t.querySelectorAll('thead th')].map(x=>x.textContent.trim());if(!hd.length)return;
+    const bd=[...t.querySelectorAll('tbody tr')];if(bd.length&&bd.every(r=>r.querySelector('[colspan]'))){t.classList.add('empt30');return}
+    if(t.querySelector('[colspan],[rowspan]')||hd.length>12)return;
+    t.querySelectorAll('tbody tr').forEach(r=>{[...r.children].forEach((c,i)=>{if(hd[i])c.setAttribute('data-label',hd[i])})});t.classList.add('cardtbl')})}
+function labelT29(){document.querySelectorAll('#main table.tur29,#main table.dis29').forEach(function(t){const hd=[...t.querySelectorAll('thead th')].map(x=>x.textContent.trim());t.querySelectorAll('tbody tr').forEach(function(r){[...r.children].forEach(function(c,i){if(i&&hd[i])c.setAttribute('data-label',hd[i])})})})}
+const _d=draw;draw=function(){const r=_d.apply(this,arguments);try{cardAll();labelT29()}catch(e){console.error(e)}return r};
+})();
+</script>
+<div id="verLabel" style="text-align:center;font:600 12px/1.3 system-ui,Arial,sans-serif;color:var(--muted,#667);padding:14px 8px 96px;opacity:.9">v29 + mobile 2 · 30/11/2026</div>
