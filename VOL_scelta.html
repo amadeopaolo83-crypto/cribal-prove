@@ -559,6 +559,33 @@ a { color: var(--v); text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; } }
 
 </style>
+<style>
+/* ===== MOBILE (telefono, fino a 700px): ordine e tasti grandi. Il PC non cambia ===== */
+@media (max-width: 700px) {
+  /* fascia "Dati di prova": compatta, una riga di titolo e una di comandi */
+  .prova { display: grid; grid-template-columns: 1fr; gap: 4px; padding: 4px 8px; justify-content: stretch; text-align: left; letter-spacing: .2px; line-height: 16px; min-height: 0; }
+  .prova .prova-ext { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px; }
+  .prova-sel { max-width: none; width: 100%; height: 40px; min-height: 40px; font-size: 15px; }
+  .prova-btn { height: 40px; min-height: 40px; font-size: 15px; padding: 0 12px; white-space: nowrap; }
+  /* tasto Segnala: tondo, solo icona, non copre le schede */
+  .segnala { width: 52px; height: 52px; min-height: 52px; padding: 0; justify-content: center; border-radius: 50%; font-size: 0; gap: 0; right: 10px; }
+  .segnala .ico { --is: 26px; }
+  .cod { opacity: .85; }
+  /* spazio in fondo: l'ultima scheda non resta sotto tasti e barra */
+  .col, .bal-app .col { padding-bottom: calc(var(--tab-h) + 90px); }
+  /* testi lunghi vanno a capo, mai fuori schermo */
+  .card, .riga, .chip, h1, h2, h3, p { overflow-wrap: anywhere; min-width: 0; }
+  /* tasti grandi per volontari anziani */
+  .btn { min-height: 56px; font-size: 18px; }
+  .tabbar button { min-height: var(--tab-h); font-size: 14px; }
+  .campo input, .campo select, .campo textarea, .ricerca input { min-height: 52px; font-size: 18px; }
+}
+@media (max-width: 380px) {
+  .prova { grid-template-columns: 1fr; padding: 3px 8px; gap: 3px; }
+  .prova .prova-ext { grid-template-columns: 1fr; gap: 3px; }
+  .prova-sel, .prova-btn { height: 36px; min-height: 36px; }
+}
+</style>
 </head>
 <body>
 <script>
@@ -1588,7 +1615,7 @@ var Kit = {
         h('main', { class: 'main', id: 'main' })),
       h('nav', { class: 'tabbar' }));
     document.body.appendChild(app);
-    document.body.appendChild(h('button', { type: 'button', class: 'segnala', onclick: Segnala.apri }, ico('bandiera'), 'Segnala un problema'));
+    document.body.appendChild(h('button', { type: 'button', class: 'segnala', 'aria-label': 'Segnala un problema', onclick: Segnala.apri }, ico('bandiera'), 'Segnala un problema'));
     mostraCod(cfg.cod || (cfg.sigla + '-1'));
     return $('#main');
   },
