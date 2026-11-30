@@ -626,6 +626,20 @@ h3 { font-size: 17px; }
 @media (max-width: 380px) { .tabbar button { font-size: 14px; } .top .marchio b { font-size: 17px; } }
 /* spazio in fondo: il tasto Segnala non copre l'ultimo riquadro */
 .bal-app .main { padding-bottom: calc(64px + 96px); }
+/* ---------- Telefono: ritocchi finali (solo schermi stretti, il PC non cambia) ---------- */
+@media (max-width: 699px) {
+  .tabbar button { justify-content: flex-start; padding-top: 3px; padding-bottom: 2px; line-height: 1; min-width: 0; overflow-wrap: anywhere; }
+  .tabbar button .ico { margin-bottom: 2px; }
+  .testa .prova { display: flex; align-items: center; justify-content: center; gap: 6px; height: auto; min-height: 18px; flex-wrap: nowrap; }
+  .segnala { bottom: calc(var(--tab-h) + 10px); max-width: calc(100vw - 28px); }
+  .bal-app .main { padding-bottom: calc(var(--tab-h) + 110px); }
+  .modale, .sheet { max-width: 100vw; }
+  .btn, .btn-blocco, button.btn { min-height: 48px; }
+}
+@media (max-width: 380px) {
+  .top .marchio { min-width: 0; }
+  h1 { font-size: 24px; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
