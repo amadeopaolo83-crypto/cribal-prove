@@ -692,6 +692,33 @@ a { color: #0B6E4F; text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 
 </style>
+<style>
+/* ===== CAS: ritocchi SOLO telefono (< 700px). Il PC non cambia. ===== */
+@media (max-width: 699px) {
+  /* fascia dati di prova: testo + selettore + Ricomincia in poco spazio */
+  .prova, .prova .prova-ext { gap: 4px 8px; }
+  .prova { padding: 4px 12px; }
+  .prova-sel { max-width: 100%; flex: 1 1 140px; min-width: 120px; }
+  .prova-btn { flex: 0 0 auto; }
+  /* nessun testo tagliato o fuori schermo */
+  body, .bal-app, .main { overflow-wrap: break-word; }
+  .main img, .main table { max-width: 100%; }
+  .libro-wrap, .lista, .card { min-width: 0; }
+  /* tasti grandi per tutti */
+  .btn, .btn-primario, .btn-allarme { min-height: 56px; font-size: 18px; }
+  .campo input, .campo select, .ricerca input { min-height: 56px; font-size: 18px; }
+  .schede button, .segm button { min-height: 56px; }
+  .tabbar button { font-size: 14px; }
+  .tabbar { padding-bottom: env(safe-area-inset-bottom); }
+  /* testi lunghi vanno a capo nei titoli e nelle righe */
+  .mov-lista *, .lista * { min-width: 0; }
+  .top .tit { font-size: 18px; }
+}
+@media (max-width: 380px) {
+  .schede button, .segm button { min-width: 0; padding-left: 6px; padding-right: 6px; font-size: 16px; }
+  .saldo-num.grande, .mov-grande { font-size: 28px; }
+}
+</style>
 </head>
 <body>
 <script>
