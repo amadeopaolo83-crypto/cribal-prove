@@ -576,6 +576,27 @@ table.tab td { height: 48px; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 
+
+/* ---------- MOBILE: ritocchi telefono (solo sotto 700px, il PC non cambia) ---------- */
+@media (max-width: 699px) {
+  .prova .prova-ext { width: 100%; }
+  .prova-sel { flex: 1 1 100%; max-width: 100%; min-width: 0; min-height: 48px; text-overflow: ellipsis; }
+  .prova-btn { min-height: 44px; flex: 1 1 100%; }
+  .for-filtri button { min-height: 52px; font-size: 17px; }
+  .btn, .sheet-azioni .btn, .modale .bottoni .btn { min-height: 52px; font-size: 18px; }
+  .campo input, .campo select, .campo textarea { min-height: 52px; font-size: 18px; max-width: 100%; }
+  .for-card h3, .for-card-t, .riga .t, .dl dd, .dl dt { overflow-wrap: anywhere; }
+  .sheet { max-height: 92vh; }
+  .sheet-corpo { padding-bottom: 24px; }
+  .modale { padding: 16px; max-height: 92vh; }
+  .toast { left: 10px; right: 10px; font-size: 17px; }
+  table.tab-scorri, .tab-scorri { -webkit-overflow-scrolling: touch; }
+  img, svg, canvas { max-width: 100%; }
+}
+@media (max-width: 380px) {
+  .for-btns > .btn, .for-btns > div { width: 100%; }
+  .top .tit { font-size: 20px; }
+}
 </style>
 </head>
 <body>
