@@ -1,0 +1,2854 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C.R.I. Bal - Cassa - Libro cassa (scelta)</title>
+<style>
+/* ===================================================================
+   kit.css  -  Stile condiviso delle app C.R.I. Bal
+   Telefono (< 900px): barra in basso. PC (>= 900px): barra laterale.
+   Compatibile Chrome 87: si usano solo flex, grid, gap e var().
+   =================================================================== */
+
+/* ---------- 1. Colori e misure (variabili) ---------- */
+:root {
+  --v: #0B6E4F;            /* verde guida */
+  --v-scuro: #0B6E4F;
+  --v-chiaro: #E3F1EA;
+  --rosso: #B3131B;        /* SOLO allarmi e numero avvisi */
+  --rosso-chiaro: #FDECEC;
+  --rosso-testo: #B3131B;
+  --giallo: #8F5208;
+  --giallo-chiaro: #FBEBD0;
+  --giallo-testo: #8F5208; /* giallo scurito per il testo (più leggibile) */
+  --testo: #1F2A26;
+  --sec: #5B6560;
+  --sfondo: #F4F6F4;
+  --bianco: #fff;
+  --bordo: #D9DED9;
+  --campo-bordo: #7F8984;
+  --ombra: 0 1px 3px rgba(20, 40, 30, .14), 0 2px 8px rgba(20, 40, 30, .06);
+  --raggio: 12px;
+  --tab-h: 64px;
+  --testa-h: 56px;
+  --lat-w: 248px;
+  --sheet-w: 440px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+/* ---------- 2. Base ---------- */
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--sfondo); color: var(--testo);
+  font-family: var(--font); font-size: 17px; line-height: 1.4;
+}
+img, svg { max-width: 100%; }
+h1, h2, h3 { margin: 0 0 8px; line-height: 1.2; }
+h1 { font-size: 20px; }
+h2 { font-size: 20px; }
+h3 { font-size: 17px; }
+p { margin: 0 0 10px; }
+button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--v-scuro); }
+.nascosto { display: none !important; }
+.solo-stampa { display: none; }
+.sec { color: var(--sec); }
+.forte { font-weight: 700; }
+.piccolo { font-size: 14px; }
+.centro { text-align: center; }
+.mt { margin-top: 12px; }
+.mb { margin-bottom: 12px; }
+.riga-flex { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.spazio { flex: 1; }
+
+/* focus ben visibile per tastiera */
+:focus-visible { outline: 3px solid var(--testo); outline-offset: 2px; }
+
+/* ---------- 3. Contenitore adattivo ---------- */
+.bal-app { min-height: 100vh; display: block; }
+.bal-app .col { min-width: 0; }
+.bal-app .main {
+  padding: 14px 14px calc(var(--tab-h) + 84px);
+  min-width: 0; overflow-wrap: break-word; word-wrap: break-word;
+}
+.bal-app .sidebar { display: none; }
+
+/* testa: fascia prova + intestazione, ferme in alto */
+.testa { position: sticky; top: 0; z-index: 20; }
+.prova {
+  background: var(--giallo-chiaro); color: var(--giallo-testo);
+  border-bottom: 1px solid #8F5208; text-align: center;
+  font-size: 14px; font-weight: 700; letter-spacing: 1.5px; line-height: 18px; height: 18px;
+}
+.top {
+  height: var(--testa-h); background: var(--v); color: #fff;
+  display: flex; align-items: center; gap: 8px; padding: 0 8px 0 12px;
+}
+.top .indietro {
+  width: 48px; height: 48px; flex: none; border: 0; border-radius: 12px;
+  background: rgba(255, 255, 255, .16); color: #fff;
+  display: inline-flex; align-items: center; justify-content: center; margin-left: -4px;
+}
+.top .marchio { display: flex; flex-direction: column; line-height: 1.05; flex: none; }
+.top .marchio b { font-size: 17px; }
+.top .sigla {
+  display: inline-block; background: #fff; color: var(--v-scuro); font-weight: 700;
+  font-size: 14px; border-radius: 6px; padding: 2px 7px; flex: none; letter-spacing: .5px;
+}
+.top .tit { font-size: 17px; font-weight: 700; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top .az { display: flex; gap: 6px; flex: none; }
+.top .az .btn { min-height: 44px; padding: 0 12px; background: transparent; color: #fff; border-color: rgba(255, 255, 255, .6); }
+
+/* ---------- 4. Barra inferiore (telefono) ---------- */
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; height: var(--tab-h); z-index: 30;
+  display: flex; background: var(--bianco); border-top: 1px solid var(--bordo);
+  box-shadow: 0 -2px 8px rgba(20, 40, 30, .08);
+}
+.tabbar button {
+  flex: 1 1 0; min-width: 0; border: 0; background: transparent; padding: 6px 2px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  color: var(--sec); font-size: 14px; font-weight: 700; position: relative;
+}
+.tabbar button .ico { --is: 26px; }
+.tabbar button.attiva { color: var(--v-scuro); }
+.tabbar button.attiva::before {
+  content: ""; position: absolute; top: 0; left: 18%; right: 18%; height: 4px; background: var(--v); border-radius: 0 0 4px 4px;
+}
+.tabbar .badge { position: absolute; top: 4px; left: 52%; }
+
+/* ---------- 5. Barra laterale (PC) ---------- */
+.sidebar { background: var(--bianco); border-right: 1px solid var(--bordo); padding: 14px 12px; }
+.sidebar .marchio { display: flex; align-items: center; gap: 8px; padding: 4px 6px 12px; }
+.sidebar .marchio b { font-size: 20px; color: var(--v-scuro); }
+.sidebar .marchio .sigla { background: var(--v); color: #fff; font-weight: 700; font-size: 14px; border-radius: 6px; padding: 2px 7px; }
+.sidebar .gruppo-tit { font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .8px; color: var(--sec); padding: 14px 8px 4px; }
+.sidebar .voce {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 10px;
+  border: 0; border-left: 4px solid transparent; border-radius: 8px; background: transparent;
+  text-align: left; font-size: 17px; font-weight: 700; color: var(--testo);
+}
+.sidebar .voce:hover { background: var(--sfondo); }
+.sidebar .voce.attiva { background: var(--v-chiaro); color: var(--v-scuro); border-left-color: var(--v); font-weight: 700; }
+.sidebar .voce .badge { margin-left: auto; }
+
+/* ---------- 6. Ricerca ---------- */
+.ricerca { position: relative; display: block; margin-bottom: 12px; }
+.ricerca input {
+  width: 100%; min-height: 52px; padding: 8px 14px 8px 48px; font-size: 17px;
+  border: 2px solid var(--campo-bordo); border-radius: 12px; background: #fff;
+}
+.ricerca .ico { position: absolute; left: 14px; top: 50%; margin-top: -12px; color: var(--sec); pointer-events: none; }
+.ricerca .tasto { position: absolute; right: 12px; top: 50%; margin-top: -11px; font-size: 14px; font-weight: 700; border: 1px solid var(--bordo); border-radius: 5px; padding: 0 6px; color: var(--sec); display: none; }
+
+/* ---------- 7. Card e righe ---------- */
+.card { background: var(--bianco); border-radius: var(--raggio); box-shadow: var(--ombra); padding: 14px; margin-bottom: 12px; min-width: 0; }
+.card h2, .card h3 { margin-bottom: 6px; }
+.card-verde { background: var(--v-chiaro); border-left: 6px solid var(--v); }
+.card-allarme { background: var(--rosso-chiaro); border-left: 6px solid var(--rosso); }
+.card-avviso { background: var(--giallo-chiaro); border-left: 6px solid var(--giallo); }
+.sez-tit { font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .8px; color: var(--sec); margin: 18px 4px 8px; }
+.lista { background: var(--bianco); border-radius: var(--raggio); box-shadow: var(--ombra); overflow: hidden; margin-bottom: 12px; }
+.riga {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 14px;
+  border: 0; border-bottom: 1px solid var(--bordo); background: transparent; text-align: left; color: inherit; text-decoration: none;
+}
+.lista .riga:last-child { border-bottom: 0; }
+button.riga:hover, a.riga:hover { background: var(--sfondo); }
+.cerchio {
+  width: 44px; height: 44px; flex: none; border-radius: 50%; background: var(--v); color: #fff;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.cerchio.chiaro { background: var(--v-chiaro); color: var(--v-scuro); }
+.cerchio.rosso { background: var(--rosso); }
+.cerchio.giallo { background: var(--giallo); }
+.cerchio.grigio { background: #5B6560; }
+.riga .corpo { flex: 1; min-width: 0; }
+.riga .t { font-weight: 700; font-size: 17px; overflow-wrap: break-word; }
+.riga .s { color: var(--sec); font-size: 14px; overflow-wrap: break-word; }
+.riga .fine { flex: none; display: flex; align-items: center; gap: 6px; color: var(--sec); }
+
+.griglia { display: grid; gap: 12px; grid-template-columns: 1fr; }
+.griglia > * { min-width: 0; }
+.griglia > .card { margin-bottom: 0; }
+.kpi .num { font-size: 32px; font-weight: 700; color: var(--v-scuro); line-height: 1; }
+.kpi .num.rosso { color: var(--rosso-testo); }
+.kpi .etic { color: var(--sec); font-size: 14px; }
+
+/* ---------- 8. Pulsanti ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 0 20px; font-size: 17px; font-weight: 700; line-height: 1.1;
+  border: 2px solid var(--v); border-radius: 12px; background: #fff; color: var(--v-scuro);
+  text-decoration: none; max-width: 100%;
+}
+.btn:hover { background: var(--v-chiaro); }
+.btn-primario { background: var(--v); color: #fff; }
+.btn-primario:hover { background: var(--v-scuro); }
+.btn-ghost { background: transparent; border-color: transparent; color: var(--v-scuro); }
+.btn-allarme { background: var(--rosso); border-color: var(--rosso); color: #fff; }
+.btn-allarme:hover { background: #B3131B; }
+.btn-blocco { display: flex; width: 100%; }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+.btn-icona { width: 48px; padding: 0; }
+.gruppo-btn { display: flex; gap: 10px; flex-wrap: wrap; }
+.gruppo-btn .btn { flex: 1 1 140px; }
+
+/* ---------- 9. Campi del modulo ---------- */
+.campo { margin-bottom: 16px; }
+.campo > label, .campo .etic { display: block; font-weight: 700; margin-bottom: 6px; }
+.campo .obbl { color: var(--sec); font-weight: 400; font-size: 14px; }
+.campo input, .campo select, .campo textarea {
+  width: 100%; min-height: 52px; padding: 10px 14px; font-size: 17px;
+  border: 2px solid var(--campo-bordo); border-radius: 10px; background: #fff; color: var(--testo);
+}
+.campo textarea { min-height: 112px; resize: vertical; }
+.campo input:focus, .campo select:focus, .campo textarea:focus { border-color: var(--v); outline: 3px solid var(--v-chiaro); }
+.campo .aiuto { color: var(--sec); font-size: 14px; margin-top: 4px; }
+.campo .err {
+  display: none; margin-top: 6px; padding: 8px 10px; border-radius: 8px; background: var(--rosso-chiaro);
+  color: var(--rosso-testo); font-weight: 700; font-size: 17px;
+}
+.campo.errore .err { display: block; }
+.campo.errore input, .campo.errore select, .campo.errore textarea { border-color: var(--rosso); }
+.campo.check label { display: flex; align-items: center; gap: 12px; min-height: 52px; font-weight: 700; margin: 0; }
+.campo.check input { width: 28px; min-height: 28px; height: 28px; flex: none; accent-color: var(--v); }
+
+/* ---------- 10. Chip, semaforo, badge ---------- */
+.chip {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px;
+  font-size: 14px; font-weight: 700; line-height: 1.3; white-space: nowrap; max-width: 100%;
+  background: #F4F6F4; color: #1F2A26; border: 1px solid #D9DED9;
+}
+.chip .ico { --is: 15px; }
+.chip.ok { background: var(--v-chiaro); color: var(--v-scuro); border-color: #0B6E4F; }
+.chip.warn { background: var(--giallo-chiaro); color: var(--giallo-testo); border-color: #8F5208; }
+.chip.err { background: var(--rosso-chiaro); color: var(--rosso-testo); border-color: #B3131B; }
+.chip.nd { background: #F4F6F4; color: #1F2A26; }
+.sem { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+.sem i { width: 16px; height: 16px; border-radius: 50%; display: inline-block; flex: none; background: #5B6560; }
+.sem.v i { background: var(--v); }
+.sem.g i { background: var(--giallo); }
+.sem.r i { background: var(--rosso); }
+.badge {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px;
+  border-radius: 11px; background: var(--rosso); color: #fff; font-size: 14px; font-weight: 700; line-height: 1;
+}
+.badge.verde { background: var(--v); }
+
+/* ---------- 11. Tabella (su telefono diventa schede) ---------- */
+.tab-scorri { overflow-x: auto; max-width: 100%; }
+table.tab { width: 100%; border-collapse: collapse; background: var(--bianco); }
+table.tab th { text-align: left; font-size: 14px; text-transform: uppercase; letter-spacing: .6px; color: var(--sec); padding: 10px 12px; border-bottom: 2px solid var(--bordo); }
+table.tab td { padding: 10px 12px; border-bottom: 1px solid var(--bordo); vertical-align: middle; }
+table.tab tbody tr:hover { background: var(--sfondo); }
+table.tab tr.cliccabile { cursor: pointer; }
+@media (max-width: 899px) {
+  table.tab-schede, .tab-schede tbody, .tab-schede tr, .tab-schede td { display: block; width: 100%; }
+  .tab-schede thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .tab-schede tr { background: var(--bianco); border-radius: var(--raggio); box-shadow: var(--ombra); margin-bottom: 12px; padding: 6px 12px; }
+  .tab-schede td { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--bordo); padding: 8px 0; text-align: right; min-width: 0; }
+  .tab-schede td:last-child { border-bottom: 0; }
+  .tab-schede td::before { content: attr(data-label); font-weight: 700; color: var(--sec); font-size: 14px; text-align: left; flex: none; }
+}
+
+/* ---------- 12. Pannello dettaglio (.sheet) ---------- */
+.velo { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: rgba(20, 30, 25, .5); z-index: 50; opacity: 0; transition: opacity .2s; }
+.velo.aperto { opacity: 1; }
+.sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 51; max-height: 88vh; display: flex; flex-direction: column;
+  background: var(--bianco); border-radius: 20px 20px 0 0; box-shadow: 0 -4px 24px rgba(0, 0, 0, .25);
+  transform: translateY(105%); transition: transform .2s;
+}
+.sheet.aperto { transform: translateY(0); }
+.sheet-testa { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--bordo); flex: none; }
+.sheet-testa h2 { flex: 1; margin: 0; min-width: 0; overflow-wrap: break-word; }
+.sheet-corpo { padding: 14px 16px; overflow-y: auto; flex: 1; min-height: 0; overflow-wrap: break-word; }
+.sheet-azioni { padding: 10px 16px; border-top: 1px solid var(--bordo); display: flex; gap: 10px; flex-wrap: wrap; flex: none; }
+.sheet-azioni .btn { flex: 1 1 120px; }
+.dl { margin: 0 0 8px; }
+.dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--bordo); }
+.dl dt { color: var(--sec); }
+.dl dd { margin: 0; font-weight: 700; text-align: right; min-width: 0; overflow-wrap: break-word; }
+
+/* ---------- 13. Modale e toast ---------- */
+.velo-modale { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 60; background: rgba(20, 30, 25, .55); display: flex; align-items: center; justify-content: center; padding: 14px; }
+.modale { background: #fff; border-radius: 16px; width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto; padding: 20px; box-shadow: 0 8px 32px rgba(0, 0, 0, .3); }
+.modale h2 { margin-bottom: 10px; }
+.modale .bottoni { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.modale.grande { max-width: 560px; text-align: center; }
+.toast {
+  position: fixed; left: 12px; right: 12px; bottom: calc(var(--tab-h) + 66px); z-index: 70;
+  background: var(--testo); color: #fff; border-radius: 12px; padding: 14px 16px; font-weight: 700;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .3);
+}
+.toast.ok { background: var(--v-scuro); }
+.toast.err { background: var(--rosso); }
+
+/* ---------- 14. Tessera volontario e QR ---------- */
+.tessera { background: var(--v); color: #fff; border-radius: 18px; padding: 16px; box-shadow: var(--ombra); width: 100%; border: 0; text-align: left; display: block; }
+.tessera .sede { font-size: 14px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; opacity: .9; }
+.tessera .nome { font-size: 20px; font-weight: 700; margin: 6px 0; overflow-wrap: break-word; }
+.tessera .ruoli { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.tessera .ruoli span { border: 1px solid rgba(255, 255, 255, .7); border-radius: 999px; padding: 2px 10px; font-size: 14px; font-weight: 700; }
+.tessera .riga-t { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tessera .num { font-size: 17px; font-weight: 700; }
+.tessera .qr-mini { background: #fff; border-radius: 10px; padding: 4px; color: #000; width: 64px; height: 64px; flex: none; }
+.tessera .qr-mini svg { width: 100%; height: 100%; display: block; }
+.qr { display: inline-block; background: #fff; padding: 10px; border-radius: 12px; color: #000; }
+.qr > span { display: block; }
+.qr-mini > span { height: 100%; }
+.qr svg { display: block; width: 100%; max-width: 280px; height: auto; margin: 0 auto; }
+.qr .cap { font-size: 14px; font-weight: 700; letter-spacing: 1px; text-align: center; color: var(--sec); margin-top: 4px; }
+
+/* ---------- 15. Codice schermata e tasto Segnala ---------- */
+.cod {
+  position: fixed; left: 6px; bottom: calc(var(--tab-h) + 6px); z-index: 36; pointer-events: none;
+  font-size: 14px; font-weight: 700; font-family: Consolas, "Courier New", monospace; color: var(--sec);
+  background: rgba(255, 255, 255, .92); border: 1px dashed #7F8984; border-radius: 6px; padding: 1px 6px;
+}
+.segnala {
+  position: fixed; right: 10px; bottom: calc(var(--tab-h) + 10px); z-index: 35;
+  min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid var(--campo-bordo);
+  background: #fff; color: var(--testo); font-size: 14px; font-weight: 700;
+  display: inline-flex; align-items: center; gap: 6px; box-shadow: var(--ombra);
+}
+.segnala .ico { --is: 18px; }
+
+/* ---------- 16. Icone ---------- */
+.ico { display: inline-flex; width: var(--is, 24px); height: var(--is, 24px); flex: none; vertical-align: middle; }
+.ico svg { width: 100%; height: 100%; display: block; }
+
+/* ---------- 17. PC: da 900px in su ---------- */
+@media (min-width: 900px) {
+  body { font-size: 17px; }
+  .bal-app { display: grid; grid-template-columns: var(--lat-w) minmax(0, 1fr); align-items: start; }
+  .bal-app .sidebar { display: block; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+  .bal-app .main { padding: 22px 28px 70px; max-width: 1240px; }
+  .tabbar { display: none; }
+  .top .marchio, .top .sigla { display: none; }
+  .btn { min-height: 40px; font-size: 17px; padding: 0 16px; }
+  .btn-icona { width: 40px; padding: 0; }
+  .campo input, .campo select, .campo textarea { min-height: 44px; font-size: 17px; }
+  .ricerca input { min-height: 44px; font-size: 17px; }
+  .ricerca .tasto { display: block; }
+  .riga { min-height: 56px; }
+  .griglia.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .griglia.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .griglia.g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .cod { bottom: 6px; }
+  .segnala { bottom: 12px; right: 14px; min-height: 40px; }
+  .toast { left: auto; right: 24px; bottom: 64px; max-width: 420px; }
+  .modale .bottoni { flex-direction: row-reverse; justify-content: flex-start; }
+  .modale .bottoni .btn { min-width: 120px; }
+  /* il dettaglio diventa pannello laterale destro, affiancato al contenuto */
+  .velo { display: none; }
+  .sheet {
+    left: auto; top: 0; bottom: 0; right: 0; width: var(--sheet-w); max-height: none; border-radius: 0;
+    transform: translateX(105%); box-shadow: -4px 0 20px rgba(0, 0, 0, .18);
+  }
+  .sheet.aperto { transform: translateX(0); }
+  .bal-app.con-sheet .col { margin-right: var(--sheet-w); }
+  .bal-app.con-sheet .segnala { right: calc(var(--sheet-w) + 14px); }
+}
+
+/* ---------- 18. Telefono molto stretto ---------- */
+@media (max-width: 380px) {
+  .top .marchio b { font-size: 17px; }
+  .tabbar button { font-size: 14px; }
+}
+
+/* ---------- 19. Stampa pulita ---------- */
+@media print {
+  .sidebar, .tabbar, .segnala, .toast, .velo, .velo-modale, .sheet, .top .az, .top .indietro, .no-stampa, .cod { display: none !important; }
+  .solo-stampa { display: block; }
+  body { background: #fff; font-size: 12pt; }
+  .bal-app { display: block; }
+  .testa { position: static; }
+  .top { background: #fff; color: #000; border-bottom: 2px solid #000; }
+  .top .sigla { border: 1px solid #000; }
+  .bal-app .main { padding: 8px 0; max-width: none; }
+  .card, .lista, .tab-schede tr { box-shadow: none; border: 1px solid #7F8984; break-inside: avoid; }
+  .chip, .sem i, .cerchio, .btn-primario { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  a { color: #000; text-decoration: none; }
+}
+
+
+/* selettore "Vedi come" e tasto Ricomincia nella fascia di prova */
+.prova { height: auto; min-height: 18px; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 6px; padding: 1px 6px; overflow: visible; }
+.prova .prova-ext { font-weight: 700; letter-spacing: 0; display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.prova-sel, .prova-btn {
+  font: inherit; font-size: 14px; font-weight: 700; color: var(--giallo-testo); background: #fff;
+  border: 1px solid #8F5208; border-radius: 8px; height: 44px; min-height: 44px; margin: 0; padding: 0 10px;
+}
+@media (min-width: 900px) { .prova-sel, .prova-btn { height: 28px; min-height: 28px; font-size: 14px; } }
+@media (max-width: 480px) { .prova-sel { max-width: 150px; } }
+
+</style>
+<style>
+/* ===== CAS: stile della sola app Cassa (aggiunge al kit, non lo cambia) ===== */
+.saldi { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.saldo-box { background: var(--bianco); border-radius: var(--raggio); box-shadow: var(--ombra); padding: 12px; min-width: 0; }
+.saldo-box .sec { font-size: 17px; }
+.saldo-num { font-size: 20px; font-weight: 700; color: var(--v-scuro); line-height: 1.2; overflow-wrap: break-word; }
+.saldo-num.grande { font-size: 32px; }
+.schede { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.schede button { min-height: 48px; padding: 0 16px; border: 2px solid var(--campo-bordo); background: var(--bianco); border-radius: 24px; font-weight: 700; font-size: 17px; }
+.schede button.on { background: var(--v); border-color: var(--v); color: #fff; }
+.schede .n { display: inline-block; margin-left: 6px; font-weight: 700; }
+.mov-lista { background: var(--bianco); border-radius: var(--raggio); box-shadow: var(--ombra); overflow: hidden; margin-bottom: 12px; }
+.mov { display: flex; justify-content: space-between; gap: 10px; width: 100%; text-align: left; background: var(--bianco); border: 0; border-bottom: 1px solid var(--bordo); padding: 10px 12px; min-height: 64px; }
+.mov:last-child { border-bottom: 0; }
+.mov.nuovo { background: var(--v-chiaro); }
+.mov-sx { min-width: 0; flex: 1; }
+.mov-data { color: var(--sec); font-size: 17px; }
+.mov-desc { font-weight: 700; overflow-wrap: break-word; }
+.mov-chip { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.mov-dx { text-align: right; flex: none; max-width: 45%; }
+.mov-imp { font-weight: 700; font-size: 17px; white-space: nowrap; }
+.mov-imp.ent, .ent { color: var(--v-scuro); }
+.mov-saldo { color: var(--sec); font-size: 17px; white-space: nowrap; }
+.mov-grande { font-size: 32px; font-weight: 700; margin-bottom: 4px; }
+td.num, th.num { text-align: right; white-space: nowrap; }
+tr.nuovo td { background: var(--v-chiaro); }
+.tast-disp { font-size: 32px; font-weight: 700; text-align: center; padding: 8px; background: var(--bianco); border: 3px solid var(--v); border-radius: 14px; overflow-wrap: break-word; }
+.tast-parole { text-align: center; min-height: 52px; font-weight: 700; color: var(--v-scuro); padding: 8px 4px; }
+.tast { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 420px; margin: 4px auto 12px; }
+.tasto-n { min-height: 60px; font-size: 28px; font-weight: 700; border: 2px solid var(--campo-bordo); background: var(--bianco); border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+.tasto-n:active { background: var(--v-chiaro); }
+.wiz { max-width: 560px; margin: 0 auto; }
+.passi { margin-bottom: 8px; }
+.puntini { display: flex; gap: 6px; margin: 6px 0 10px; }
+.puntini i { flex: 1; height: 8px; border-radius: 4px; background: #D9DED9; }
+.puntini i.on { background: var(--v); }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.tile { min-height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; padding: 8px; background: var(--bianco); border: 2px solid var(--bordo); border-radius: var(--raggio); box-shadow: var(--ombra); font-weight: 700; font-size: 17px; min-width: 0; overflow-wrap: break-word; }
+.tile .sec { font-weight: 400; font-size: 17px; }
+.tile .ico { color: var(--v); }
+.tile.ent-grande, .tile.usc-grande { min-height: 96px; font-size: 20px; }
+.tile.ent-grande { border-color: var(--v); background: var(--v-chiaro); }
+.segm { display: flex; gap: 8px; margin-bottom: 10px; }
+.segm button { flex: 1; min-height: 52px; border: 2px solid var(--campo-bordo); background: var(--bianco); border-radius: 12px; font-weight: 700; font-size: 17px; }
+.segm button.on { background: var(--v); border-color: var(--v); color: #fff; }
+.barra { height: 14px; background: #D9DED9; border-radius: 7px; overflow: hidden; margin: 8px 0 4px; }
+.barra-f { height: 100%; background: var(--v); }
+.barra.g .barra-f { background: var(--giallo); }
+.barra.r .barra-f { background: var(--rosso); }
+.busta-card { display: block; width: 100%; text-align: left; background: var(--bianco); border: 2px solid transparent; border-radius: var(--raggio); box-shadow: var(--ombra); padding: 14px; margin-bottom: 12px; min-height: 48px; }
+.busta-card.scelta { border-color: var(--v); }
+.busta-card .testa-b { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.busta-card .testa-b b { font-size: 20px; flex: 1; min-width: 0; }
+.busta-card .imp { font-size: 28px; font-weight: 700; color: var(--v-scuro); }
+.busta-card .imp.neg { color: var(--rosso-testo); }
+.prov { display: inline-block; background: var(--giallo-chiaro); color: var(--giallo-testo); border: 1px solid #8F5208; border-radius: 6px; font-size: 14px; font-weight: 700; padding: 0 6px; letter-spacing: .5px; line-height: 20px; }
+.prov-riga { font-size: 17px; color: var(--giallo-testo); margin: 8px 0; }
+.ricevuta-finta { width: 150px; background: #fff; border: 1px solid var(--campo-bordo); border-radius: 4px; padding: 10px 10px 14px; margin: 8px 0; box-shadow: 2px 3px 0 rgba(0,0,0,.12); }
+.ricevuta-finta i { display: block; height: 6px; background: #D9DED9; margin: 6px 0; border-radius: 3px; }
+.ricevuta-finta i.b { height: 8px; background: #5B6560; width: 60%; }
+.ricevuta-finta i.c { width: 80%; }
+.ricevuta-finta .cap { font-size: 14px; font-weight: 700; color: var(--sec); letter-spacing: 1px; }
+.bar-riga { margin-bottom: 14px; }
+.bar-riga .riga-flex { justify-content: space-between; flex-wrap: nowrap; gap: 10px; }
+.bar-riga .riga-flex b { overflow-wrap: break-word; min-width: 0; }
+.bar-trk { height: 16px; background: #D9DED9; border-radius: 8px; overflow: hidden; margin: 3px 0; }
+.bar-f { height: 100%; background: var(--v); }
+.bar-f.usc { background: #5B6560; }
+.leg { font-size: 17px; color: var(--sec); }
+.ctl { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--bordo); }
+.ctl:last-child { border-bottom: 0; }
+.ctl .cerchio { flex: none; }
+.ctl .corpo { flex: 1; min-width: 0; }
+.ctl .corpo b { display: block; }
+.ctl .btn { margin-top: 8px; }
+.cols2 { display: block; }
+.alt-dx { text-align: right; }
+.box-foto { margin-bottom: 12px; }
+@media (min-width: 900px) {
+  .saldo-num { font-size: 28px; }
+  .cols2 { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 18px; align-items: start; }
+  .tiles { grid-template-columns: repeat(3, 1fr); }
+  .tile { min-height: 96px; }
+  .saldi { max-width: 640px; }
+  .wiz { max-width: 620px; }
+  .tast-disp { font-size: 32px; }
+}
+
+html body .tabbar button.tab-piu .ico { width: 46px; height: 46px; background: var(--v); color: #fff; border-radius: 50%; padding: 11px; margin-top: -14px; box-shadow: var(--ombra); }
+.tabbar button.tab-piu span { margin-top: -2px; }
+.saldo-num.neg { color: var(--rosso-testo); }
+
+/* ===== CAS "scelta" (V1 rifinita): filtri e allineamenti su griglia. Si aggiunge a stile.css, non toglie nulla. ===== */
+
+/* --- fascia DATI DI PROVA: una riga compatta sul telefono --- */
+@media (max-width: 899px) {
+  .prova { flex-wrap: nowrap; justify-content: center; gap: 8px; padding: 3px 8px; font-size: 14px; letter-spacing: .5px; }
+  .prova .prova-ext { font-size: 0; flex-wrap: nowrap; gap: 8px; }
+  .prova-sel { max-width: 150px; min-width: 0; }
+  .prova-btn { flex: none; }
+}
+@media (max-width: 339px) {
+  .prova, .prova .prova-ext { flex-wrap: wrap; }
+}
+
+/* --- filtri: una scheda, una griglia, stesse altezze e larghezze --- */
+.filtri { background: var(--bianco); border-radius: var(--raggio); box-shadow: var(--ombra); padding: 12px; margin-bottom: 12px; min-width: 0; }
+.filtri-griglia { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.filtri-extra { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.filtri-extra.chiuso { display: none; }
+.filtro { min-width: 0; }
+.filtro-et { display: block; font-size: 14px; font-weight: 700; color: var(--sec); line-height: 20px; margin-bottom: 6px; }
+.filtro .schede, .filtro .ricerca { margin: 0; }
+.filtro .ricerca input { min-height: 48px; font-size: 17px; }
+.filtri-btn { margin: 0; position: relative; }
+.filtri-btn .badge { margin-left: 4px; }
+.filtri-btn .ico { transition: transform .15s; }
+.filtri-btn[aria-expanded="true"] .ico:last-child { transform: rotate(180deg); }
+
+/* gruppi di scelta: colonne uguali, tasti tutti alti uguale */
+.schede { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+.schede.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.schede.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.schede button { min-height: 48px; padding: 4px 6px; border-radius: 12px; line-height: 1.15; text-align: center; min-width: 0;
+  display: flex; align-items: center; justify-content: center; overflow-wrap: break-word; }
+.schede button .et { min-width: 0; overflow-wrap: break-word; }
+@media (max-width: 699px) { .schede.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 339px) { .schede, .schede.n4 { grid-template-columns: minmax(0, 1fr); } }
+
+/* --- in alto nel libro: saldi e "+ Movimento" sulla stessa griglia --- */
+.testa-libro { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 12px; }
+.testa-libro .saldi { margin-bottom: 0; max-width: none; }
+.testa-libro .btn { margin: 0; }
+.saldi { max-width: none; }
+.saldo-box { display: flex; flex-direction: column; justify-content: center; }
+
+/* --- sommario: 3 caselle uguali --- */
+.sommario { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.somm { background: var(--bianco); border-radius: 12px; box-shadow: var(--ombra); padding: 8px 10px; min-width: 0; }
+.somm .sec { font-size: 14px; line-height: 1.2; }
+.somm b { display: block; font-size: 17px; line-height: 1.3; overflow-wrap: anywhere; }
+@media (max-width: 339px) { .sommario { grid-template-columns: minmax(0, 1fr); } }
+
+/* --- riga del libro (telefono): data/importo, descrizione/saldo, etichette sotto --- */
+.mov { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 2px; align-items: baseline; padding: 10px 14px; }
+.mov .mov-data { grid-column: 1; grid-row: 1; }
+.mov .mov-imp { grid-column: 2; grid-row: 1; text-align: right; }
+.mov .mov-desc { grid-column: 1; grid-row: 2; min-width: 0; }
+.mov .mov-saldo { grid-column: 2; grid-row: 2; text-align: right; font-size: 14px; }
+.mov .mov-chip { grid-column: 1 / -1; grid-row: 3; margin-top: 4px; }
+.mov-lista .mov { border-radius: 0; }
+
+/* --- tabella del libro (PC): colonne fisse, numeri a destra, titoli allineati ai numeri --- */
+table.tab-libro { table-layout: fixed; width: 100%; }
+.tab-libro th, .tab-libro td { padding: 10px 12px; vertical-align: middle; }
+.tab-libro th.num, .tab-libro td.num { text-align: right; white-space: nowrap; }
+.tab-libro td.ent { color: var(--v-scuro); }
+.tab-libro td .mov-chip { margin-top: 4px; }
+.tab-libro td:nth-child(2) { overflow-wrap: break-word; }
+.libro-wrap { background: var(--bianco); border-radius: var(--raggio); box-shadow: var(--ombra); overflow: hidden; margin-bottom: 12px; }
+
+/* --- piede con tasti: a tutta larghezza sul telefono, a destra sul PC --- */
+.piede { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-bottom: 12px; }
+
+/* --- righe elenco: etichetta di stato sotto il testo sul telefono --- */
+.riga .s .stato { margin-top: 6px; display: flex; }
+.lista .riga { align-items: center; }
+
+/* --- pannello a destra aperto: i filtri stanno in colonna --- */
+.bal-app.con-sheet .filtri-griglia { grid-template-columns: minmax(0, 1fr); }
+
+@media (min-width: 900px) {
+  .filtri { padding: 14px 16px; }
+  .filtri-btn { display: none; }
+  .filtri-extra, .filtri-extra.chiuso { display: contents; }
+  .filtro .schede button { min-height: 44px; font-size: 17px; }
+  .filtro .ricerca input { min-height: 44px; font-size: 17px; }
+  .filtri-griglia { gap: 14px 18px; }
+  .testa-libro { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: stretch; }
+  .testa-libro .btn { height: 100%; min-height: 64px; font-size: 17px; }
+  .piede { grid-template-columns: minmax(0, 220px); justify-content: end; }
+  .sommario { max-width: none; }
+}
+@media (min-width: 1280px) {
+  .filtri-griglia { grid-template-columns: minmax(0, 3fr) minmax(0, 4.6fr) minmax(0, 3fr); }
+  .bal-app.con-sheet .filtri-griglia { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* --- tasti di azione: impilati e a tutta larghezza sul telefono, sempre alti uguale --- */
+@media (max-width: 699px) {
+  .gruppo-btn { flex-direction: column; flex-wrap: nowrap; }
+  .gruppo-btn .btn { flex: none; width: 100%; }
+  .main > .riga-flex.mb { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }
+  .main > .riga-flex.mb .btn { width: 100%; }
+  .sheet-azioni { flex-direction: column; }
+  .sheet-azioni .btn { flex: none; width: 100%; }
+}
+.gruppo-btn .btn { min-width: 0; }
+
+/* --- schermate con una sola scelta (rimborsi, riepilogo): stessa larghezza del libro --- */
+@media (min-width: 900px) {
+  .filtri .filtro:only-child .schede { max-width: 640px; }
+  .main > .riga-flex.mb { justify-content: space-between; flex-wrap: nowrap; }
+  /* nuovo movimento: sei caselle in 3 colonne, le due grandi sopra occupano la stessa griglia (6 colonne) */
+  .tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .tiles .tile { grid-column: span 2; }
+  .tiles .tile.ent-grande, .tiles .tile.usc-grande { grid-column: span 3; }
+}
+
+/* --- telefono molto stretto o testo ingrandito: un riquadro per riga, cifre che non si spezzano --- */
+@media (max-width: 339px) {
+  .saldi { grid-template-columns: minmax(0, 1fr); }
+  .saldo-num { font-size: 20px; }
+}
+
+/* --- titoli con etichetta accanto: se manca spazio l'etichetta va a capo, il titolo non si schiaccia --- */
+.card .riga-flex > h2.spazio, .card .riga-flex > b.spazio { flex: 1 1 9em; min-width: 9em; }
+.bar-riga .riga-flex { flex-wrap: wrap; }
+.bar-riga .riga-flex b { flex: 1 1 8em; }
+.bar-riga .riga-flex .sec { flex: 0 1 auto; margin-left: auto; text-align: right; }
+
+/* ===== Linee guida di stile 26-11-2026: si aggiunge, non toglie. Un solo valore per ogni cosa. ===== */
+:root { --mono: ui-monospace, Consolas, "Courier New", monospace; --raggio: 12px; --ocra: #8F5208; --ocra-sf: #FBEBD0; }
+body { font-size: 17px; line-height: 1.45; font-weight: 400; }
+h1, h2, h3 { line-height: 1.25; font-weight: 700; }
+h1 { font-size: 28px; } h2 { font-size: 20px; } h3 { font-size: 17px; }
+.top .tit { font-size: 20px; margin: 0; }
+.cod, .qr .cap, .ricevuta-finta .cap { font-family: var(--mono); }
+.saldo-num, .mov-imp, .mov-saldo, td.num, .kpi .num { font-variant-numeric: tabular-nums; }
+.saldo-num { font-size: 20px; }
+.mov-grande { font-size: 32px; }
+.tast-disp { font-size: 32px; }
+.tasto-n { font-size: 28px; }
+/* maiuscolo solo per etichette dei campi, intestazioni di colonna e nomi dei gruppi */
+.sez-tit, .prova, .prov, .tessera .sede, .tessera .ruoli span { text-transform: none; letter-spacing: 0; }
+.campo > label, .campo .etic, .filtro-et, table.tab th, .sidebar .gruppo-tit { text-transform: uppercase; letter-spacing: .6px; font-size: 14px; font-weight: 700; }
+.sez-tit { font-size: 14px; font-weight: 700; }
+.prova { font-size: 14px; font-weight: 700; }
+/* tasti e campi: 48 px, tasti larghi almeno 96 px */
+.btn, .btn-primario, .btn-ghost, .btn-allarme { min-height: 48px; min-width: 96px; font-size: 17px; border-radius: 12px; }
+.btn.btn-icona { width: 48px; min-width: 48px; padding: 0; }
+.gruppo-btn { gap: 8px; }
+.campo input, .campo select, .campo textarea, .ricerca input { min-height: 48px; font-size: 17px; border-radius: 12px; border: 2px solid var(--campo-bordo); }
+.campo input, .campo select, .ricerca input { height: 48px; }
+.campo textarea { min-height: 112px; }
+.campo.check input { width: 28px; height: 28px; min-height: 28px; }
+.campo.check label { min-height: 48px; }
+.schede button, .segm button, .filtro .schede button { min-height: 48px; font-size: 17px; }
+.top .az .btn, .top .indietro { min-height: 48px; }
+.segnala { min-height: 48px; font-size: 14px; }
+.prova-sel, .prova-btn { height: 48px; min-height: 48px; min-width: 96px; font-size: 14px; }
+.prova { flex-wrap: wrap; padding: 4px 16px; gap: 4px 8px; }
+.prova .prova-ext { font-size: 14px; flex-wrap: wrap; }
+@media (max-width: 899px) { .prova, .prova .prova-ext { flex-wrap: wrap; font-size: 14px; } .prova .prova-ext { font-size: 14px; } }
+.sidebar .voce { min-height: 48px; font-size: 17px; }
+.schede button, .segm button { min-width: 96px; }
+.sidebar .gruppo-tit { font-size: 14px; }
+.tabbar button { font-size: 14px; font-weight: 700; }
+table.tab td { height: 48px; font-size: 17px; }
+.chip { min-height: 32px; font-size: 14px; font-weight: 700; padding: 0 12px; }
+.chip .ico { --is: 18px; }
+.badge, .ricerca .tasto { font-size: 14px; }
+.ico { --is: 24px !important; }
+.chip .ico { --is: 18px !important; }
+.tabbar .tab-piu .ico, html body .tabbar button.tab-piu .ico { width: 46px; height: 46px; }
+/* spazi: 16 dentro e tra i riquadri, margini pagina 16 su telefono */
+.card, .filtri, .saldo-box, .busta-card { padding: 16px; margin-bottom: 16px; border-radius: 12px; }
+.griglia > .card { margin-bottom: 0; }
+.saldi, .lista, .mov-lista, .libro-wrap, .tiles, .schede, .testa-libro, .sommario { margin-bottom: 16px; gap: 16px; }
+.schede { gap: 8px; }
+.sommario { gap: 8px; }
+.somm { padding: 12px; border-radius: 12px; }
+.lista, .mov-lista, .libro-wrap { border-radius: 12px; }
+.bal-app .main { padding: 16px 16px calc(var(--tab-h) + 84px); }
+.sheet { border-radius: 12px 12px 0 0; }
+.modale { border-radius: 12px; }
+.campo { margin-bottom: 12px; }
+@media (min-width: 900px) {
+  body { font-size: 17px; }
+  .bal-app .main { padding: 24px 24px 70px; }
+  .btn, .btn-primario, .btn-allarme { min-height: 48px; font-size: 17px; }
+  .btn.btn-icona { width: 48px; min-width: 48px; }
+  .campo input, .campo select, .ricerca input { min-height: 48px; height: 48px; font-size: 17px; }
+  .campo textarea { min-height: 112px; height: auto; }
+  .filtro .schede button, .filtro .ricerca input { min-height: 48px; font-size: 17px; }
+  .prova-sel, .prova-btn { height: 48px; min-height: 48px; font-size: 14px; }
+  .segnala { min-height: 48px; }
+  .sheet { border-radius: 0; }
+  .card, .lista, .filtri { margin-bottom: 24px; }
+  .griglia { gap: 24px; }
+}
+.testa-libro .btn { font-size: 17px; }
+/* focus visibile in verde; sulla barra verde in bianco */
+:focus-visible { outline: 3px solid #0B6E4F; outline-offset: 2px; }
+.top :focus-visible, .btn-primario:focus-visible, .schede button.on:focus-visible { outline-color: #0B6E4F; box-shadow: 0 0 0 2px #fff, 0 0 0 5px #0B6E4F; }
+.top :focus-visible { outline: 3px solid #fff; box-shadow: none; }
+.campo input:focus, .campo select:focus, .campo textarea:focus { border-color: #0B6E4F; outline: 3px solid #0B6E4F; outline-offset: 0; }
+a { color: #0B6E4F; text-decoration: underline; }
+.btn-primario:hover { background: #0B6E4F; text-decoration: underline; }
+.card-verde, .card-avviso, .card-allarme { border-left-width: 6px; }
+/* movimento ridotto */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+</style>
+</head>
+<body>
+<script>
+/* ===================================================================
+   portale_dati.js  -  DATI FINTI del portale C.R.I. Bal (uguali in tutte le app)
+   Oggetto globale: PORTALE
+   - Oggi = sabato 14/11/2026 (data fissa, NON usare Date.now)
+   - Tutti i nomi, numeri e targhe sono inventati.
+   - PORTALE.reset() riporta tutto allo stato iniziale.
+   Compatibile Chrome 87: niente librerie, niente import/export.
+   =================================================================== */
+var PORTALE = (function () {
+  'use strict';
+
+  var OGGI = '2026-11-14';
+
+  /* ---------- piccole utilità su date e ore (solo per costruire i dati) ---------- */
+  function dIso(s) { var p = s.split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])); }
+  function isoD(d) { return d.toISOString().slice(0, 10); }
+  function piu(s, n) { var d = dIso(s); d.setUTCDate(d.getUTCDate() + n); return isoD(d); }
+  function diff(a, b) { return Math.round((dIso(b) - dIso(a)) / 86400000); }   // giorni da a a b
+  function minuti(t) { var p = t.split(':'); return (+p[0]) * 60 + (+p[1]); }
+  function durata(x) { var d = minuti(x.alle) - minuti(x.dalle); return d <= 0 ? d + 1440 : d; }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function giornoSett(s) { return dIso(s).getUTCDay(); }                      // 0=dom ... 6=sab
+
+  var FASCE = {
+    M: { nome: 'Mattina',    dalle: '07:00', alle: '13:00' },
+    P: { nome: 'Pomeriggio', dalle: '13:00', alle: '19:00' },
+    S: { nome: 'Sera',       dalle: '19:00', alle: '01:00' },
+    N: { nome: 'Notte',      dalle: '01:00', alle: '07:00' }
+  };
+  var ORDINE_FASCE = ['M', 'P', 'S', 'N'];
+
+  /* ---------- PERSONE (25) ---------- */
+  function costruisciPersone() {
+    // [nome, cognome, ruoli, squadra, scadenza idoneità, incarico, livello, dipendente]
+    var L = {
+      S: 'Supervisore', R: 'Responsabile di area', C: 'Collaboratore alto livello',
+      A: 'Accesso limitato', N: 'Nessuno'
+    };
+    var el = [
+      ['Marco', 'Bellini', ['capo equipaggio', 'autista'], 'A', '2027-03-18', 'Responsabile di sede', L.S],
+      ['Giulia', 'Ferraro', ['capo equipaggio', 'soccorritore'], 'B', '2027-01-09', 'Responsabile turni 118', L.R],
+      ['Luca', 'Montanari', ['autista', 'soccorritore'], 'C', '2026-11-20', '', L.A],
+      ['Elena', 'Rinaldi', ['soccorritore'], 'A', '2027-06-02', 'Ufficio soci e persone', L.S],
+      ['Davide', 'Fumagalli', ['capo equipaggio', 'autista'], 'B', '2026-12-05', 'Responsabile autoparco', L.R],
+      ['Chiara', 'Sala', ['soccorritore'], 'C', '2027-02-14', '', L.A],
+      ['Paolo', 'Villa', ['autista'], 'A', '2027-04-21', 'Responsabile magazzino', L.R],
+      ['Sara', 'Gerosa', ['soccorritore'], 'B', '2027-05-11', '', L.A],
+      ['Andrea', 'Pozzi', ['capo equipaggio'], 'C', '2027-02-27', 'Direttore', L.S],
+      ['Martina', 'Corti', ['soccorritore'], 'A', '2026-11-29', '', L.A],
+      ['Roberto', 'Brambilla', ['autista', 'soccorritore'], 'B', '2027-01-30', 'Responsabile turni fissi', L.R],
+      ['Francesca', 'Redaelli', ['soccorritore'], 'C', '2027-07-08', 'Cassiere', L.C],
+      ['Stefano', 'Mauri', ['capo equipaggio', 'autista'], 'A', '2027-03-03', '', L.A],
+      ['Valentina', 'Crippa', ['soccorritore'], 'B', '2026-12-12', '', L.A],
+      ['Matteo', 'Spreafico', ['autista'], 'C', '2027-05-19', 'Responsabile eventi', L.R],
+      ['Alessia', 'Bonfanti', ['soccorritore'], 'A', '2027-02-05', '', L.A],
+      ['Giorgio', 'Panzeri', ['capo equipaggio', 'soccorritore'], 'B', '2027-08-20', '', L.A],
+      ['Federica', 'Invernizzi', ['tirocinante'], 'C', '2027-04-04', '', L.N],
+      ['Simone', 'Todeschini', ['soccorritore'], 'A', '2026-10-28', '', L.A],   // idoneità SCADUTA
+      ['Laura', 'Gianola', ['soccorritore', 'autista'], 'B', '2027-01-22', '', L.A],
+      ['Enrico', 'Ripamonti', ['autista'], 'C', '2027-06-16', '', L.A],
+      ['Monica', 'Airoldi', ['soccorritore'], 'A', '2027-03-25', '', L.A],
+      ['Tommaso', 'Rota', ['tirocinante'], 'B', '2027-09-10', '', L.N],
+      ['Antonio', 'Lozza', ['autista', 'soccorritore'], '-', '2027-02-11', 'Dipendente (trasporti sociali)', L.A, true],
+      ['Barbara', 'Locatelli', ['capo equipaggio', 'autista'], '-', '2027-05-30', 'Dipendente (trasporti sociali)', L.A, true],
+      ['Giovanni', 'Rossi', ['soccorritore', 'autista'], 'A', '2027-04-15', '', L.A],      // P26 come in Turni e Persone
+      ['Anna', 'Bianchi', ['soccorritore'], 'B', '2027-03-12', '', L.A]                      // P27 come in Turni e Persone
+    ];
+    var fasceAbit = [['M', 'P'], ['P', 'S'], ['S', 'N'], ['M'], ['P'], ['M', 'S'], ['S'], ['M', 'P', 'S']];
+    // disponibilità PARZIALI (solo una parte del turno) per 3 persone
+    var parziali = {
+      P08: [{ data: '2026-11-17', fascia: 'M', dalle: '07:00', alle: '10:00' }],
+      P14: [{ data: '2026-11-20', fascia: 'P', dalle: '13:00', alle: '16:00' }],
+      P22: [{ data: '2026-11-25', fascia: 'S', dalle: '19:00', alle: '22:00' }]
+    };
+    var allineati = { P26: { tessera: '10750', telefono: '333 000 2678', fasce: ['M', 'P'] }, P27: { tessera: '10763', telefono: '333 000 2781', fasce: ['P', 'S'] } };
+    return el.map(function (e, i) {
+      var id = 'P' + pad(i + 1);
+      var bls = piu(OGGI, ((i * 47) % 380) + 20);
+      if (id === 'P12') bls = piu(OGGI, 10);       // corso in scadenza
+      if (id === 'P21') bls = piu(OGGI, -3);       // corso scaduto
+      return {
+        id: id, nome: e[0], cognome: e[1], ruoli: e[2], squadra: e[3],
+        tessera: String(10400 + i * 13), scadenzaIdoneita: e[4],
+        incarico: e[5], livello: e[6], dipendente: !!e[7],
+        telefono: '333 000 ' + pad(10 + i) + pad(i * 3 % 100),
+        corsi: [
+          { nome: 'BLSD', scadenza: bls },
+          { nome: 'Trasporto sanitario', scadenza: piu(OGGI, 300 + i * 11) }
+        ],
+        fasce: fasceAbit[i % fasceAbit.length],
+        disponibile: parziali[id] || [],
+        foto: null
+      };
+    }).map(function (p) { var a = allineati[p.id]; if (a) { p.tessera = a.tessera; p.telefono = a.telefono; p.fasce = a.fasce; } return p; });
+  }
+
+  /* ---------- MEZZI (3) ---------- */
+  function costruisciMezzi() {
+    return [
+      { id: 'A1', nome: 'A1', targa: 'LC 32-81', tipo: 'Ambulanza', posti: 4, alimentazione: 'Diesel (da confermare)',
+        km: 0, carburante: 70, stato: 'disponibile', siglaRadio: 'da inserire', usoPrincipale: '118',
+        scadenze: { assicurazione: '2027-03-02', revisione: '2026-12-04', bollo: '2027-01-31', tagliando: '2027-01-15' } },
+      { id: 'A2', nome: 'A2', targa: 'LC 32-84', tipo: 'Ambulanza (Fiat Ducato)', posti: 4, alimentazione: 'Diesel',
+        km: 0, carburante: 45, stato: 'bloccato', siglaRadio: 'da inserire', usoPrincipale: 'trasferimenti',
+        scadenze: { assicurazione: '2026-11-30', revisione: '2027-05-10', bollo: '2026-12-31', tagliando: '2027-02-20' },
+        fermoDal: '2026-11-13', motivoFermo: 'Controllo freni' },
+      { id: 'Doblò', nome: 'Doblò', targa: 'LC 41-27', tipo: 'Trasporto sociale', posti: 2, alimentazione: 'Benzina',
+        km: 0, carburante: 60, stato: 'disponibile', siglaRadio: 'da inserire', usoPrincipale: 'trasporti sociali',
+        scadenze: { assicurazione: '2027-06-18', revisione: '2027-09-09', bollo: '2026-11-10', tagliando: '2026-11-25' } }
+    ];
+  }
+
+  /* ---------- MAGAZZINO (40 articoli) ---------- */
+  function costruisciMagazzino() {
+    // [nome, sezione, unità, quantità, scorta minima, ubicazione, scadenza (giorni da oggi) o null, tampone qta, tampone min]
+    var S = 'Sanitario', G = 'Generale';
+    var sp = [
+      ['Garze sterili 10x10', S, 'conf.', 60, 30, 'Scaffale A1', 420, 3, 5],
+      ['Cerotti assortiti', S, 'scatole', 8, 20, 'Scaffale A1', 600, 6, 4],
+      ['Benda elastica 10 cm', S, 'pezzi', 45, 20, 'Scaffale A2', 700, 10, 6],
+      ['Benda tubolare', S, 'pezzi', 30, 12, 'Scaffale A2', 650, 5, 3],
+      ['Guanti nitrile M', S, 'scatole', 52, 30, 'Scaffale A3', 380, 8, 5],
+      ['Guanti nitrile L', S, 'scatole', 40, 100, 'Scaffale A3', 380, 4, 5],
+      ['Mascherine FFP2', S, 'pezzi', 30, 50, 'Scaffale A4', 540, 20, 20],
+      ['Mascherine chirurgiche', S, 'scatole', 25, 10, 'Scaffale A4', 480, 4, 2],
+      ['Soluzione fisiologica 500 ml', S, 'sacche', 28, 12, 'Scaffale B1', 12, 1, 4],
+      ['Fiale fisiologica 5 ml', S, 'fiale', 120, 60, 'Scaffale B1', 260, 20, 10],
+      ['Clorexidina 2% 250 ml', S, 'flaconi', 14, 6, 'Scaffale B2', -5, 2, 2],
+      ['Maschera ossigeno adulto', S, 'pezzi', 16, 8, 'Scaffale B3', 800, 3, 2],
+      ['Cannula nasale', S, 'pezzi', 22, 10, 'Scaffale B3', 800, 4, 2],
+      ['Elettrodi DAE adulti', S, 'paia', 6, 4, 'Armadio sicurezza', 25, 2, 2],
+      ['Elettrodi ECG monouso', S, 'buste', 40, 15, 'Scaffale B4', 330, 6, 4],
+      ['Coperta isotermica', S, 'pezzi', 6, 10, 'Scaffale B5', 900, 5, 4],
+      ['Collare cervicale regolabile', S, 'pezzi', 9, 4, 'Scaffale C1', 1000, 2, 1],
+      ['Cannula di Guedel n.3', S, 'pezzi', 12, 6, 'Scaffale C1', 700, 3, 2],
+      ['Pallone Ambu adulto monouso', S, 'pezzi', 7, 4, 'Scaffale C2', 640, 2, 1],
+      ['Lenzuolini monouso', S, 'pacchi', 36, 15, 'Scaffale C3', null, 8, 5],
+      ['Sacchetti rifiuti sanitari', S, 'rotoli', 14, 8, 'Scaffale C3', null, 3, 2],
+      ['Ghiaccio istantaneo', S, 'pezzi', 30, 12, 'Scaffale C4', 520, 6, 4],
+      ['Carta asciugamani', G, 'rotoli', 48, 20, 'Locale pulizie', null, null, 0],
+      ['Detergente pavimenti', G, 'taniche', 5, 2, 'Locale pulizie', null, null, 0],
+      ['Sgrassatore disinfettante', G, 'flaconi', 9, 4, 'Locale pulizie', null, null, 0],
+      ['Sacchi neri 110 l', G, 'rotoli', 3, 6, 'Locale pulizie', null, null, 0],
+      ['Gazebo 3x3 bianco', G, 'pezzi', 4, 2, 'Garage', null, null, 0],
+      ['Tavoli pieghevoli', G, 'pezzi', 10, 4, 'Garage', null, null, 0],
+      ['Panettoni (Mercatino)', G, 'pezzi', 48, 60, 'Locale eventi', 90, null, 0],
+      ['Pandori (Mercatino)', G, 'pezzi', 72, 40, 'Locale eventi', 100, null, 0],
+      ['Cioccolata calda bustine', G, 'scatole', 14, 6, 'Locale eventi', 200, null, 0],
+      ['Bicchieri di carta', G, 'confezioni', 20, 10, 'Locale eventi', null, null, 0],
+      ['Tovaglie monouso', G, 'rotoli', 6, 3, 'Locale eventi', null, null, 0],
+      ['Nastro segnaletico', G, 'rotoli', 12, 4, 'Garage', null, null, 0],
+      ['Pile stilo AA', G, 'confezioni', 9, 4, 'Armadio sede', 800, null, 0],
+      ['Torce LED', G, 'pezzi', 8, 4, 'Armadio sede', null, null, 0],
+      ['Pettorine alta visibilità', G, 'pezzi', 25, 10, 'Armadio sede', null, null, 0],
+      ['Prolunghe 25 m', G, 'pezzi', 5, 3, 'Garage', null, null, 0],
+      ['Volantini informativi', G, 'pacchi', 18, 8, 'Locale eventi', null, null, 0],
+      ['Lampadine di scorta', G, 'scatole', 4, 2, 'Armadio sede', null, null, 0]
+    ];
+    return sp.map(function (r, i) {
+      var lotti = [];
+      if (r[6] !== null) {
+        if (r[3] >= 24) {   // due lotti: uno più vecchio, uno più nuovo
+          var a = Math.floor(r[3] / 2);
+          lotti.push({ lotto: 'L' + (2400 + i), scadenza: piu(OGGI, r[6]), quantita: a });
+          lotti.push({ lotto: 'L' + (2600 + i), scadenza: piu(OGGI, r[6] + 240), quantita: r[3] - a });
+        } else {
+          lotti.push({ lotto: 'L' + (2400 + i), scadenza: piu(OGGI, r[6]), quantita: r[3] });
+        }
+      }
+      return {
+        id: 'M' + pad(i + 1), nome: r[0], sezione: r[1], unita: r[2], quantita: r[3],
+        scortaMin: r[4], ubicazione: r[5], lotti: lotti,
+        tampone: r[7] === null ? null : { quantita: r[7], scortaMin: r[8] }
+      };
+    });
+  }
+
+  /* ---------- TURNI (prossimi 14 giorni) ---------- */
+  function costruisciTurni(persone) {
+    var turni = [], usati = {}, cont = {};
+    persone.forEach(function (p) { cont[p.id] = 0; });
+    function valido(p, g) { return p.scadenzaIdoneita >= g; }
+    function riservato(p, g) { return p.disponibile.some(function (d) { return d.data === g; }); }
+    function trovaLibero(ruolo, g, squadra, permettiTir) {
+      var c = persone.filter(function (p) {
+        if (p.dipendente || !valido(p, g) || riservato(p, g) || (usati[g] && usati[g][p.id])) return false;
+        return p.ruoli.indexOf(ruolo) >= 0 || (permettiTir && p.ruoli.indexOf('tirocinante') >= 0);
+      });
+      c.sort(function (a, b) {
+        var ka = (a.squadra === squadra ? 0 : 1), kb = (b.squadra === squadra ? 0 : 1);
+        if (ka !== kb) return ka - kb;
+        if (cont[a.id] !== cont[b.id]) return cont[a.id] - cont[b.id];
+        return a.id < b.id ? -1 : 1;
+      });
+      return c[0] || null;
+    }
+    function segna(t, p, ruolo) {
+      if (!usati[t.data]) usati[t.data] = {};
+      usati[t.data][p.id] = true; cont[p.id]++;
+      t.assegnati.push({ persona: p.id, ruolo: ruolo, dalle: t.dalle, alle: t.alle });
+    }
+    function nuovo(g, f, tipo, mezzo, posti, richiesti, sq, dalle, alle) {
+      return { id: 'T' + g.replace(/-/g, '') + f + mezzo.charAt(0) + mezzo.length, data: g, fascia: f,
+        dalle: dalle || FASCE[f].dalle, alle: alle || FASCE[f].alle, tipo: tipo, mezzo: mezzo,
+        squadra: sq, posti: posti, richiesti: richiesti, assegnati: [], note: '' };
+    }
+    var dip = persone.filter(function (p) { return p.dipendente; });
+    for (var d = 0; d < 14; d++) {
+      var g = piu(OGGI, d), ws = giornoSett(g), feriale = ws >= 1 && ws <= 5;
+      // 118 su A1: M, P, S ogni giorno; N nel fine settimana (venerdì e sabato notte)
+      var fasce = ['M', 'P', 'S'];
+      if (ws === 5 || ws === 6) fasce.push('N');
+      fasce.forEach(function (f) {
+        var sq = 'ABC'.charAt((d + ORDINE_FASCE.indexOf(f)) % 3);
+        var t = nuovo(g, f, '118', 'A1', 4, ['capo equipaggio', 'autista', 'soccorritore', 'soccorritore'], sq);
+        t.richiesti.forEach(function (r, i) {
+          var p = trovaLibero(r, g, sq, i === 3);
+          if (!p) p = trovaLibero(r, g, 'x', false);
+          if (p) segna(t, p, (i === 3 && p.ruoli.indexOf('soccorritore') < 0) ? 'tirocinante' : r);
+        });
+        turni.push(t);
+      });
+      // trasporti sociali sul Doblò: giorni feriali, mattina, con un dipendente come autista
+      if (feriale) {
+        var t2 = nuovo(g, 'M', 'fisso', 'Doblò', 2, ['autista', 'soccorritore'], '-', '08:00', '12:00');
+        var dp = dip[d % 2];
+        usati[g] = usati[g] || {}; usati[g][dp.id] = true;
+        t2.assegnati.push({ persona: dp.id, ruolo: 'autista', dalle: t2.dalle, alle: t2.alle });
+        var s2 = trovaLibero('soccorritore', g, 'x', false);
+        if (s2) segna(t2, s2, 'soccorritore');
+        t2.note = 'Trasporti sociali';
+        turni.push(t2);
+      }
+      // dialisi su A2: martedì e giovedì pomeriggio
+      if (ws === 2 || ws === 4) {
+        var t3 = nuovo(g, 'P', 'fisso', 'A2', 2, ['autista', 'soccorritore'], '-', '14:00', '18:00');
+        var a3 = trovaLibero('autista', g, 'x', false), s3 = trovaLibero('soccorritore', g, 'x', false);
+        if (a3) segna(t3, a3, 'autista');
+        if (s3) segna(t3, s3, 'soccorritore');
+        t3.note = 'Dialisi'; turni.push(t3);
+      }
+    }
+    // Buchi di copertura (giorno da oggi, fascia, mezzo, quanti posti togliere)
+    [[2, 'S', 'A1', 1], [3, 'M', 'A1', 1], [5, 'P', 'A1', 2], [8, 'M', 'A1', 3], [10, 'S', 'A1', 1], [4, 'M', 'Doblò', 1]]
+      .forEach(function (h) {
+        var g = piu(OGGI, h[0]);
+        turni.forEach(function (t) {
+          if (t.data === g && t.fascia === h[1] && t.mezzo === h[2]) t.assegnati.splice(t.assegnati.length - h[3], h[3]);
+        });
+      });
+    // Copertura "a ore": domani sera, l'ultimo posto è diviso fra due persone (19-22 e 22-01)
+    turni.forEach(function (t) {
+      if (t.data === piu(OGGI, 1) && t.fascia === 'S' && t.mezzo === 'A1') {
+        var ultimo = t.assegnati[t.assegnati.length - 1];
+        var altro = trovaLibero('soccorritore', t.data, 'x', false);
+        if (ultimo && altro) {
+          ultimo.alle = '22:00';
+          usati[t.data][altro.id] = true;
+          t.assegnati.push({ persona: altro.id, ruolo: 'soccorritore', dalle: '22:00', alle: '01:00' });
+          t.aOre = true; t.note = 'Ultimo posto diviso a ore';
+        }
+      }
+    });
+    return turni;
+  }
+
+  /* ---------- USCITE: ordini di servizio e rapportini ---------- */
+  function costruisciUscite() {
+    var km = { A1: 84120, A2: 61340, 'Doblò': 38210 };
+    // [data, mezzo, inizio, fine, km, tipo, convenzione, colore, causale, capo, equipaggio[], rifornimento, controllatoDa]
+    var sp = [
+      ['2026-10-19', 'A1', '09:10', '10:25', 18, '118 forfait', 'ATS Brianza', 'Verde', 'Emergenza', 'P01', ['P13', 'P10', 'P16'], null, 'P02'],
+      ['2026-10-22', 'Doblò', '08:15', '11:40', 46, 'Non fatturabile', 'Trasporto sociale', '', 'Servizio sociale', 'P24', ['P12'], null, 'P11'],
+      ['2026-10-25', 'A1', '14:20', '15:50', 27, '118 gettone', 'ATS Brianza', 'Giallo', 'Emergenza', 'P02', ['P05', 'P08', 'P14'], { litri: 38, importo: 71.4 }, 'P02'],
+      ['2026-10-28', 'Doblò', '14:30', '17:10', 52, 'Comitato', 'Dialisi', '', 'Trasferimento programmato', 'P24', ['P20'], null, 'P11'],
+      ['2026-10-31', 'A1', '19:40', '21:05', 22, '118 forfait', 'ATS Brianza', 'Rosso', 'Emergenza', 'P09', ['P03', 'P06', 'P22'], null, 'P02'],
+      ['2026-11-02', 'Doblò', '08:30', '12:00', 39, 'Non fatturabile', 'Trasporto sociale', '', 'Servizio sociale', 'P25', ['P21'], null, 'P11'],
+      ['2026-11-04', 'Doblò', '14:15', '17:30', 61, 'Comitato', 'Dialisi', '', 'Trasferimento programmato', 'P25', ['P17'], null, 'P11'],
+      ['2026-11-07', 'A1', '07:50', '09:30', 33, '118 gettone', 'ATS Brianza', 'Giallo', 'Emergenza', 'P13', ['P01', 'P04', 'P23'], null, 'P02'],
+      ['2026-11-08', 'A1', '15:00', '19:10', 12, 'Manifestazione', 'Mercatino di Natale (prova)', '', 'Assistenza sanitaria', 'P17', ['P20', 'P22'], null, 'P15'],
+      ['2026-11-10', 'Doblò', '08:10', '11:55', 44, 'Non fatturabile', 'Trasporto sociale', '', 'Servizio sociale', 'P24', ['P16'], { litri: 24, importo: 46.8 }, 'P11'],
+      ['2026-11-12', 'A1', '20:10', '21:45', 29, '118 forfait', 'ATS Brianza', 'Verde', 'Emergenza', 'P05', ['P11', 'P08', 'P18'], null, 'P02'],
+      ['2026-11-13', 'A1', '13:25', '14:40', 16, '118 gettone', 'ATS Brianza', 'Bianco', 'Emergenza', 'P01', ['P07', 'P10', 'P16'], null, 'P02']
+    ];
+    var rapp = sp.map(function (r, i) {
+      var kp = km[r[1]], ka = kp + r[4]; km[r[1]] = ka;
+      var is118 = r[5].indexOf('118') === 0;
+      return {
+        id: 'R' + pad(i + 1), numero: '2026/' + (141 + i), data: r[0], mezzo: r[1],
+        kmPartenza: kp, kmArrivo: ka, oraInizio: r[2], oraFine: r[3], tipoServizio: r[5],
+        convenzione: r[6], codiceColore: r[7], tm: is118 ? 'da confermare' : '',   // PROVVISORIO: T/M da confermare
+        causale: r[8], capo: r[9], equipaggio: r[10], rifornimento: r[11], controllatoDa: r[12],
+        paziente: is118 ? { eta: ['70-80', '40-50', '60-70', '20-30', '80-90', '50-60'][i % 6], sesso: i % 2 ? 'M' : 'F', gravita: r[7] } : null,
+        prontoFattura: r[0] < '2026-11-12',   // il segno lo mette l'ufficio in Uscite (USC-5 · 46a); Cassa lo legge soltanto
+        stato: 'chiuso'
+      };
+    });
+    var ordini = [
+      { id: 'OS-031', data: '2026-11-16', ora: '08:00', mezzo: 'Doblò', titolo: 'Trasporto sociale - visita ospedale', cliente: 'Comune (convenzione)', tipoServizio: 'Non fatturabile', stato: 'da fare' },
+      { id: 'OS-032', data: '2026-11-17', ora: '14:00', mezzo: 'Doblò', titolo: 'Dialisi - andata e ritorno', cliente: 'Comitato', tipoServizio: 'Comitato', stato: 'da fare' },
+      { id: 'OS-033', data: '2026-11-19', ora: '14:00', mezzo: 'Doblò', titolo: 'Dialisi - andata e ritorno', cliente: 'Comitato', tipoServizio: 'Comitato', stato: 'da fare' },
+      { id: 'OS-034', data: '2026-11-21', ora: '15:00', mezzo: 'A1', titolo: 'Assistenza partita oratorio', cliente: 'Oratorio', tipoServizio: 'Manifestazione', stato: 'da fare' },
+      { id: 'OS-029', data: '2026-11-12', ora: '20:10', mezzo: 'A1', titolo: 'Emergenza 118', cliente: 'ATS Brianza', tipoServizio: '118 forfait', stato: 'chiuso' },
+      { id: 'OS-030', data: '2026-11-14', ora: '10:00', mezzo: 'Doblò', titolo: 'Trasporto sociale - centro diurno', cliente: 'Comune (convenzione)', tipoServizio: 'Non fatturabile', stato: 'in corso' }
+    ];
+    return { rapportini: rapp, ordini: ordini, km: km };
+  }
+
+  /* ---------- CASSA (30 movimenti) ---------- */
+  function costruisciCassa() {
+    var sp = [
+      ['2026-10-01', 'Convenzione 118 - forfait settembre', 'Convenzioni', 1850.00, 'Bonifico'],
+      ['2026-10-02', 'Quota associativa - 3 soci', 'Quote soci', 60.00, 'Contanti'],
+      ['2026-10-25', 'Carburante A1', 'Carburante', -71.40, 'Carta sede'],
+      ['2026-10-05', 'Detergenti e sacchi', 'Pulizie', -34.90, 'Contanti'],
+      ['2026-10-06', 'Offerta da privato', 'Offerte', 100.00, 'Contanti'],
+      ['2026-10-08', 'Assicurazione volontari (rata)', 'Assicurazioni', -240.00, 'Bonifico'],
+      ['2026-10-09', 'Rimborso spese - corso BLSD docente', 'Rimborsi', -80.00, 'Contanti'],
+      ['2026-10-10', 'Materiale sanitario (garze, guanti)', 'Materiale sanitario', -312.60, 'Bonifico'],
+      ['2026-10-12', 'Offerta cassetta sede', 'Offerte', 46.50, 'Contanti'],
+      ['2026-10-14', 'Quota associativa - 2 soci', 'Quote soci', 40.00, 'Contanti'],
+      ['2026-10-15', 'Carburante Doblò', 'Carburante', -46.80, 'Carta sede'],
+      ['2026-10-17', 'Servizio manifestazione sportiva', 'Manifestazioni', 180.00, 'Bonifico'],
+      ['2026-10-19', 'Rimborso volontario - viaggio corso', 'Rimborsi', -28.00, 'Contanti'],
+      ['2026-10-21', 'Bolletta luce sede', 'Utenze', -118.35, 'Bonifico'],
+      ['2026-10-22', 'Offerta da azienda locale', 'Offerte', 250.00, 'Bonifico'],
+      ['2026-10-24', 'Lavaggio ambulanze', 'Autoparco', -45.00, 'Contanti'],
+      ['2026-10-26', 'Convenzione dialisi - ottobre', 'Convenzioni', 420.00, 'Bonifico'],
+      ['2026-10-28', 'Materiale Mercatino (bicchieri, tovaglie)', 'Eventi', -64.20, 'Carta sede'],
+      ['2026-10-30', 'Quota associativa - 4 soci', 'Quote soci', 80.00, 'Contanti'],
+      ['2026-11-02', 'Convenzione 118 - forfait ottobre', 'Convenzioni', 1850.00, 'Bonifico'],
+      ['2026-11-03', 'Carburante A1', 'Carburante', -68.90, 'Carta sede'],
+      ['2026-11-04', 'Rimborso spese volontario - dialisi', 'Rimborsi', -22.50, 'Contanti'],
+      ['2026-11-05', 'Offerta cassetta sede', 'Offerte', 38.00, 'Contanti'],
+      ['2026-11-06', 'Panettoni e pandori per Mercatino', 'Eventi', -396.00, 'Bonifico'],
+      ['2026-11-07', 'Servizio assistenza gara', 'Manifestazioni', 150.00, 'Bonifico'],
+      ['2026-11-09', 'Cancelleria e stampe moduli', 'Segreteria', -27.40, 'Contanti'],
+      ['2026-11-10', 'Carburante Doblò', 'Carburante', -46.80, 'Carta sede'],
+      ['2026-11-11', 'Pettorine nuove', 'Materiale', -139.00, 'Bonifico'],
+      ['2026-11-12', 'Quota associativa - 2 soci', 'Quote soci', 40.00, 'Contanti'],
+      ['2026-11-13', 'Offerta da privato', 'Offerte', 60.00, 'Contanti']
+    ];
+    var saldo = 4820.50;
+    var mov = sp.map(function (r, i) {
+      saldo = Math.round((saldo + r[3]) * 100) / 100;
+      return { id: 'C' + pad(i + 1), data: r[0], descrizione: r[1], categoria: r[2],
+        entrata: r[3] > 0 ? r[3] : 0, uscita: r[3] < 0 ? -r[3] : 0, metodo: r[4], saldo: saldo,
+        stato: r[2] === 'Rimborsi' ? 'rimborso' : 'registrato' };
+    });
+    return { saldoIniziale: 4820.50, saldo: saldo, movimenti: mov,
+      chiusure: [{ mese: '2026-09', chiusa: true }, { mese: '2026-10', chiusa: false }] };
+  }
+
+  /* ---------- EVENTI, AVVISI, SEGNALAZIONI, REINTEGRI ---------- */
+  function costruisciEventi() {
+    // PROVVISORIO: struttura del mini-gestionale eventi (referenti, compiti, obiettivi) ancora da decidere
+    return [
+      { id: 'E1', nome: 'Mercatino di Natale', dal: '2026-12-12', al: '2026-12-13', luogo: 'Piazza del paese (finto)', stato: 'in preparazione',
+        referenti: [{ ambito: 'Banchetto', persona: 'P15' }, { ambito: 'Assistenza sanitaria', persona: 'P17' }, { ambito: 'Cassa', persona: 'P12' }],
+        compiti: [
+          { testo: 'Ordinare panettoni mancanti', scadenza: '2026-11-25', persona: 'P07', fatto: false },
+          { testo: 'Chiedere permesso al Comune', scadenza: '2026-11-20', persona: 'P15', fatto: true },
+          { testo: 'Turni volontari banchetto', scadenza: '2026-12-01', persona: 'P11', fatto: false }
+        ],
+        obiettivi: [{ testo: 'Panettoni venduti', valore: 0, target: 120 }, { testo: 'Offerte raccolte (euro)', valore: 0, target: 1500 }] },
+      { id: 'E2', nome: 'Pasqua 2027 - uova solidali', dal: '2027-03-27', al: '2027-03-28', luogo: 'Davanti alla chiesa (finto)', stato: 'idea',
+        referenti: [{ ambito: 'Banchetto', persona: 'P15' }],
+        compiti: [{ testo: 'Scegliere fornitore uova', scadenza: '2027-01-31', persona: 'P15', fatto: false }],
+        obiettivi: [{ testo: 'Uova vendute', valore: 0, target: 200 }] },
+      { id: 'E3', nome: 'Corso BLSD per la cittadinanza', dal: '2026-11-28', al: '2026-11-28', luogo: 'Sede C.R.I. Bal', stato: 'aperto alle iscrizioni',
+        referenti: [{ ambito: 'Docenza', persona: 'P02' }, { ambito: 'Iscrizioni', persona: 'P04' }],
+        compiti: [{ testo: 'Preparare manichini e DAE', scadenza: '2026-11-26', persona: 'P07', fatto: false }],
+        obiettivi: [{ testo: 'Iscritti', valore: 14, target: 20 }] }
+    ];
+  }
+  function costruisciAvvisi() {
+    return [
+      { id: 'AV1', titolo: 'A2 fermo: controllo freni', importante: true, data: '2026-11-13',
+        testo: 'Fino a nuovo avviso l\'ambulanza A2 non va usata. Per le dialisi usare l\'A1 oppure avvisare il Responsabile autoparco.', letti: ['P01', 'P02', 'P05'] },
+      { id: 'AV2', titolo: 'Corso BLSD sabato 28 novembre', importante: false, data: '2026-11-10',
+        testo: 'Servono 3 volontari per aiutare in sede alle 8:30. Chi può lo scriva all\'Ufficio soci.', letti: ['P04', 'P07', 'P11', 'P12'] },
+      { id: 'AV3', titolo: 'Riunione di sede giovedì 19 novembre', importante: false, data: '2026-11-09',
+        testo: 'Ore 21:00 in sede. Si parla di Mercatino di Natale e turni delle feste.', letti: ['P01', 'P04', 'P09', 'P15', 'P17', 'P20'] }
+    ];
+  }
+  function costruisciSegnalazioni() {
+    return [
+      { id: 'SG1', data: '2026-11-13', tipo: 'Guasto', oggetto: 'A2', testo: 'Pedale del freno troppo morbido, non partire.', autore: 'P13', stato: 'In carico', gravita: 'alta' },
+      { id: 'SG2', data: '2026-11-11', tipo: 'Materiale', oggetto: 'Elettrodi DAE adulti', testo: 'Scadono a dicembre, ne servono di nuovi.', autore: 'P20', stato: 'Nuova', gravita: 'media' },
+      { id: 'SG3', data: '2026-11-08', tipo: 'Guasto', oggetto: 'Doblò', testo: 'La luce interna non si accende.', autore: 'P16', stato: 'Nuova', gravita: 'bassa' },
+      { id: 'SG4', data: '2026-11-02', tipo: 'Guasto', oggetto: 'A1', testo: 'Il tergicristallo destro fa rumore.', autore: 'P05', stato: 'Risolta', gravita: 'bassa' }
+    ];
+  }
+  function costruisciReintegri() {
+    return {
+      reintegri: [
+        { id: 'RE1', articolo: 'M06', quantita: 20, stato: 'da portare', richiestoDa: 'P05', data: '2026-11-12' },
+        { id: 'RE2', articolo: 'M01', quantita: 6, stato: 'prelevato', richiestoDa: 'P13', data: '2026-11-11' },
+        { id: 'RE3', articolo: 'M09', quantita: 5, stato: 'da portare', richiestoDa: 'P20', data: '2026-11-13' },
+        { id: 'RE4', articolo: 'M16', quantita: 6, stato: 'rifornito', richiestoDa: 'P02', data: '2026-11-05' }
+      ],
+      registroMagazzino: [
+        { data: '2026-11-05', articolo: 'M16', azione: 'rifornito', quantita: 6, chi: 'P07' },
+        { data: '2026-11-05', articolo: 'M16', azione: 'prelevato', quantita: 6, chi: 'P02' },
+        { data: '2026-11-11', articolo: 'M01', azione: 'prelevato', quantita: 6, chi: 'P13' }
+      ]
+    };
+  }
+
+  /* ---------- assemblaggio ---------- */
+  var P = {};
+  P.oggi = OGGI;
+  P.sede = { nome: 'C.R.I. Bal' };
+  P.fasce = FASCE;
+  P.ordineFasce = ORDINE_FASCE;
+  P.livelli = ['Supervisore', 'Responsabile di area', 'Collaboratore alto livello', 'Accesso limitato', 'Nessuno'];
+
+  function carica() {
+    var persone = costruisciPersone();
+    var us = costruisciUscite();
+    var mezzi = costruisciMezzi();
+    mezzi.forEach(function (m) { m.km = us.km[m.id]; });
+    var rg = costruisciReintegri();
+    P.persone = persone;
+    P.mezzi = mezzi;
+    P.magazzino = costruisciMagazzino();
+    P.turni = costruisciTurni(persone);
+    P.rapportini = us.rapportini;
+    P.ordini = us.ordini;
+    P.cassa = costruisciCassa();
+    P.eventi = costruisciEventi();
+    P.avvisi = costruisciAvvisi();
+    P.segnalazioni = costruisciSegnalazioni();
+    P.reintegri = rg.reintegri;
+    P.registroMagazzino = rg.registroMagazzino;
+    P.scadenzeIgnorate = [];
+  }
+
+  /* ---------- funzioni di utilità ---------- */
+  P.persona = function (id) {
+    for (var i = 0; i < P.persone.length; i++) if (P.persone[i].id === id) return P.persone[i];
+    return null;
+  };
+  P.nome = function (id) { var p = P.persona(id); return p ? p.nome + ' ' + p.cognome : '?'; };
+  P.mezzo = function (id) {
+    for (var i = 0; i < P.mezzi.length; i++) if (P.mezzi[i].id === id) return P.mezzi[i];
+    return null;
+  };
+  P.articolo = function (id) {
+    for (var i = 0; i < P.magazzino.length; i++) if (P.magazzino[i].id === id) return P.magazzino[i];
+    return null;
+  };
+  P.turniDel = function (dataIso) { return P.turni.filter(function (t) { return t.data === dataIso; }); };
+
+  // Copertura di un turno: {stato:'completo'|'parziale'|'buco', mancano, percentuale, parziali:[], testo}
+  P.copertura = function (t) {
+    var dur = durata(t), necessari = t.posti * dur, coperto = 0;
+    t.assegnati.forEach(function (a) { coperto += durata(a); });
+    var mancano = Math.max(0, Math.ceil((necessari - coperto) / dur));
+    var parz = [];
+    if (mancano > 0) {
+      var occupati = {};
+      P.turniDel(t.data).forEach(function (x) { x.assegnati.forEach(function (a) { occupati[a.persona] = true; }); });
+      P.persone.forEach(function (p) {
+        if (occupati[p.id]) return;
+        p.disponibile.forEach(function (d) {
+          if (d.data === t.data && d.fascia === t.fascia && (d.dalle !== t.dalle || d.alle !== t.alle)) {
+            parz.push({ persona: p.id, dalle: d.dalle, alle: d.alle });
+          }
+        });
+      });
+    }
+    var stato = mancano === 0 ? 'completo' : (parz.length ? 'parziale' : 'buco');
+    var testo = stato === 'completo' ? 'Coperto'
+      : stato === 'parziale' ? 'Copertura parziale · contatta ' + P.nome(parz[0].persona)
+      : 'Mancano ' + mancano + (mancano === 1 ? ' persona' : ' persone');
+    return { stato: stato, posti: t.posti, mancano: mancano, percentuale: Math.min(100, Math.round(coperto * 100 / necessari)),
+      parziali: parz, aOre: !!t.aOre, testo: testo };
+  };
+
+  // Scadenze entro N giorni (include quelle già scadute). livello: 'rosso' scaduta, 'giallo' entro 30 giorni
+  P.scadenze = function (giorni) {
+    var lim = (giorni === undefined ? 30 : giorni), r = [];
+    function aggiungi(tipo, soggetto, cosa, data, rif) {
+      var g = diff(OGGI, data);
+      if (g <= lim) r.push({ tipo: tipo, soggetto: soggetto, cosa: cosa, data: data, giorni: g,
+        livello: g < 0 ? 'rosso' : (g <= 30 ? 'giallo' : 'ok'), rif: rif });
+    }
+    P.persone.forEach(function (p) {
+      aggiungi('Persone', p.nome + ' ' + p.cognome, 'Idoneità sanitaria', p.scadenzaIdoneita, p.id);
+      p.corsi.forEach(function (c) { aggiungi('Persone', p.nome + ' ' + p.cognome, 'Corso ' + c.nome, c.scadenza, p.id); });
+    });
+    P.mezzi.forEach(function (m) {
+      for (var k in m.scadenze) aggiungi('Mezzi', m.nome, k.charAt(0).toUpperCase() + k.slice(1), m.scadenze[k], m.id);
+    });
+    P.magazzino.forEach(function (a) {
+      a.lotti.forEach(function (l) { aggiungi('Magazzino', a.nome, 'Lotto ' + l.lotto, l.scadenza, a.id); });
+    });
+    r.sort(function (a, b) { return a.giorni - b.giorni; });
+    return r;
+  };
+
+  // Articoli sotto scorta minima (magazzino) e tamponi sotto la loro scorta minima
+  P.sottoScorta = function () { return P.magazzino.filter(function (a) { return a.quantita < a.scortaMin; }); };
+  P.tamponeSottoScorta = function () { return P.magazzino.filter(function (a) { return a.tampone && a.tampone.quantita < a.tampone.scortaMin; }); };
+
+  P.reset = function () { carica(); return P; };
+  carica();
+  return P;
+})();
+
+</script>
+<script>
+/* ===================================================================
+   kit.js  -  Utility e componenti condivisi delle app C.R.I. Bal
+   JavaScript semplice (vanilla). Compatibile Chrome 87. Nessuna libreria.
+   Le funzioni sono globali: h, $, $$, ico, ICONE, tabbar, sidebar, apriSheet,
+   chiudiSheet, modale, conferma, toast, chip, semaforo, badge, campo, validaTutti,
+   formattaData, formattaOra, creaStore, Segnala, mostraCod, Indietro, qrFinto,
+   esportaCSV, stampa, Kit.avvia ...
+   =================================================================== */
+
+/* ---------- 1. Creare elementi: h() e selettori ---------- */
+// h('div', {class:'card', onclick: fn}, 'testo', altroElemento, [lista])
+function h(tag, attrs) {
+  var el = document.createElement(tag || 'div');
+  var i = 2;   // i figli cominciano dal terzo argomento
+  if (attrs && (typeof attrs !== 'object' || attrs.nodeType || Array.isArray(attrs))) { i = 1; attrs = null; }
+  else if (attrs === null || attrs === undefined) attrs = null;
+  if (attrs) {
+    Object.keys(attrs).forEach(function (k) {
+      var v = attrs[k];
+      if (v === null || v === undefined || v === false) return;
+      if (k === 'class' || k === 'classe') el.className = v;
+      else if (k === 'html') el.innerHTML = v;
+      else if (k === 'stile' || k === 'style') { if (typeof v === 'string') el.style.cssText = v; else Object.keys(v).forEach(function (s) { el.style[s] = v[s]; }); }
+      else if (k.slice(0, 2) === 'on' && typeof v === 'function') el.addEventListener(k.slice(2), v);
+      else if (k === 'value') el.value = v;
+      else if (v === true) el.setAttribute(k, '');
+      else el.setAttribute(k, v);
+    });
+  }
+  for (; i < arguments.length; i++) aggiungi(el, arguments[i]);
+  return el;
+}
+function aggiungi(el, c) {
+  if (c === null || c === undefined || c === false) return;
+  if (Array.isArray(c)) { c.forEach(function (x) { aggiungi(el, x); }); return; }
+  el.appendChild(c.nodeType ? c : document.createTextNode(String(c)));
+}
+function $(sel, radice) { return (radice || document).querySelector(sel); }
+function $$(sel, radice) { return Array.prototype.slice.call((radice || document).querySelectorAll(sel)); }
+function svuota(el) { while (el.firstChild) el.removeChild(el.firstChild); return el; }
+
+/* ---------- 2. Icone SVG inline (disegnate a mano, niente emoji) ---------- */
+function cerc(x, y, r) { return 'M' + (x - r) + ' ' + y + 'a' + r + ' ' + r + ' 0 1 0 ' + (2 * r) + ' 0a' + r + ' ' + r + ' 0 1 0 ' + (-2 * r) + ' 0'; }
+var ICONE = {};
+(function () {
+  // un nome per icona; se il disegno comincia con # è pieno, altrimenti solo contorno
+  var D = {
+    casa: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
+    calendario: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
+    persone: cerc(9, 8, 3.5) + 'M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6M16 4.6a3.5 3.5 0 010 6.8M18 14.4c2 .8 3.5 2.8 3.5 5.6',
+    persona: cerc(12, 8, 4) + 'M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7',
+    mezzo: 'M2 7h12v9H2zM14 10h4l4 3v3h-8M6 11h4M8 9v4' + cerc(7, 18, 2) + cerc(17, 18, 2),
+    magazzino: 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10',
+    soldi: cerc(12, 12, 9) + 'M14.5 9c-.5-1-1.5-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 5.5v13',
+    avviso: 'M6 17v-6a6 6 0 0112 0v6l2 2H4zM10 21h4',
+    check: 'M4 12l5 5L20 6',
+    croce: 'M5 5l14 14M19 5L5 19',
+    freccia: 'M4 12h16M14 6l6 6-6 6',
+    freccia_sx: 'M20 12H4M10 6l-6 6 6 6',
+    freccia_giu: 'M6 9l6 6 6-6',
+    piu: 'M12 5v14M5 12h14',
+    meno: 'M5 12h14',
+    cerca: cerc(11, 11, 7) + 'M16 16l5 5',
+    menu: 'M4 6h16M4 12h16M4 18h16',
+    orologio: cerc(12, 12, 9) + 'M12 7v5l3 2',
+    telefono: 'M5 3h4l2 5-2.5 1.5a11 11 0 005 5L15 12l5 2v4a2 2 0 01-2 2A16 16 0 013 5a2 2 0 012-2z',
+    allarme: 'M12 3l10 18H2zM12 10v5M12 18v.5',
+    tessera: 'M3 5h18v14H3z' + cerc(8, 11, 2) + 'M4.5 16c.5-2 6.5-2 7 0M14 9h5M14 13h5',
+    qr: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM20 14v3M14 20h3M20 20h1',
+    stampa: 'M6 9V3h12v6M6 18H3v-8h18v8h-3M6 14h12v7H6z',
+    foto: 'M3 7h4l2-3h6l2 3h4v13H3z' + cerc(12, 13, 4),
+    modifica: 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4',
+    cestino: 'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6',
+    scambio: 'M4 8h14l-3-3M20 16H6l3 3',
+    cuore: 'M12 20s-8-5-8-11a4.5 4.5 0 018-2.5A4.5 4.5 0 0120 9c0 6-8 11-8 11z',
+    chiave: cerc(8, 15, 4) + 'M11 12l9-9M16 7l3 3M14 9l2 2',
+    documento: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7',
+    grafico: 'M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-8',
+    bandiera: 'M5 21V4M5 4h13l-3 4 3 4H5',
+    sole: cerc(12, 12, 4) + 'M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
+    luna: 'M20 14A8 8 0 0110 4a8 8 0 1010 10z',
+    scadenza: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M12 13v3M12 18v.5',
+    ingranaggio: cerc(12, 12, 3) + cerc(12, 12, 7) + 'M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2 2M17 17l2 2M4.9 19.1l2-2M17 7l2-2',
+    info: cerc(12, 12, 9) + 'M12 11v6M12 7.5v.5',
+    ricarica: 'M20 12a8 8 0 10-2.5 5.8M20 5v5h-5',
+    cartella: 'M3 6h7l2 2h9v12H3z',
+    mappa: 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14',
+    pallino: '#' + cerc(12, 12, 4),
+    altro: '#' + cerc(5, 12, 1.8) + cerc(12, 12, 1.8) + cerc(19, 12, 1.8),
+    download: 'M12 4v12M6 11l6 6 6-6M4 20h16',
+    lucchetto: 'M5 11h14v10H5zM8 11V8a4 4 0 018 0v3',
+    benzina: 'M4 21V4h9v17M4 10h9M13 8l4 2v8a2 2 0 004 0v-6l-3-3M3 21h11',
+    filtro: 'M3 5h18l-7 8v6l-4 2v-8z',
+    utente_piu: cerc(10, 8, 4) + 'M2 21c0-4 3.5-6.5 8-6.5M18 8v6M15 11h6'
+  };
+  Object.keys(D).forEach(function (nome) {
+    var d = D[nome], pieno = d.charAt(0) === '#';
+    if (pieno) d = d.slice(1);
+    ICONE[nome] = '<svg viewBox="0 0 24 24" fill="' + (pieno ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="' + (pieno ? 0 : 2) +
+      '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="' + d + '"/></svg>';
+  });
+  // nomi alternativi
+  ICONE.ambulanza = ICONE.mezzo; ICONE.scatola = ICONE.magazzino; ICONE.campana = ICONE.avviso;
+  ICONE.chiudi = ICONE.croce; ICONE.cestino2 = ICONE.cestino;
+})();
+// ico('casa', 24) -> <span class="ico"> con l'icona dentro
+function ico(nome, dim) {
+  var s = h('span', { class: 'ico', html: ICONE[nome] || ICONE.pallino });
+  if (dim) s.style.setProperty('--is', dim + 'px');
+  return s;
+}
+
+/* ---------- 3. Date e ore (data finta fissa: sabato 14/11/2026) ---------- */
+var OGGI = new Date(2026, 10, 14, 12, 0, 0);
+var GIORNI = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
+var MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+function p2(n) { return (n < 10 ? '0' : '') + n; }
+function daIso(s) { if (s instanceof Date) return s; var p = String(s).split('-'); return new Date(+p[0], +p[1] - 1, +p[2], 12, 0, 0); }
+function iso(d) { d = daIso(d); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
+function aggiungiGiorni(d, n) { var x = new Date(daIso(d).getTime()); x.setDate(x.getDate() + n); return x; }
+function giorniTra(a, b) { return Math.round((daIso(b).getTime() - daIso(a).getTime()) / 86400000); }
+// stili: 'breve' 14/11/2026 · 'corta' sab 14/11 · 'giorno' sabato 14 novembre · 'lunga' sabato 14 novembre 2026
+function formattaData(d, stile) {
+  d = daIso(d);
+  var g = d.getDate(), m = d.getMonth(), a = d.getFullYear();
+  if (stile === 'corta') return GIORNI[d.getDay()].slice(0, 3) + ' ' + p2(g) + '/' + p2(m + 1);
+  if (stile === 'giorno') return GIORNI[d.getDay()] + ' ' + g + ' ' + MESI[m];
+  if (stile === 'lunga') return GIORNI[d.getDay()] + ' ' + g + ' ' + MESI[m] + ' ' + a;
+  return p2(g) + '/' + p2(m + 1) + '/' + a;
+}
+// accetta '08:30', minuti (510) o Date
+function formattaOra(x) {
+  if (x instanceof Date) return p2(x.getHours()) + ':' + p2(x.getMinutes());
+  if (typeof x === 'number') return p2(Math.floor(x / 60) % 24) + ':' + p2(x % 60);
+  return String(x).slice(0, 5);
+}
+function minutiDa(t) { var p = String(t).split(':'); return (+p[0]) * 60 + (+p[1] || 0); }
+function relativa(d) {
+  var n = giorniTra(OGGI, d);
+  if (n === 0) return 'oggi'; if (n === 1) return 'domani'; if (n === -1) return 'ieri';
+  return n > 0 ? 'tra ' + n + ' giorni' : Math.abs(n) + ' giorni fa';
+}
+function euro(n) { return (n < 0 ? '-' : '') + Math.abs(n).toFixed(2).replace('.', ',') + ' €'; }
+
+/* ---------- 4. Store minimale con subscribe ---------- */
+function creaStore(iniziale) {
+  var stato = iniziale || {}, ascoltatori = [];
+  return {
+    get: function () { return stato; },
+    // set({chiave: valore}) oppure set(function(vecchio){ return {chiave: valore}; })
+    set: function (patch) {
+      var p = typeof patch === 'function' ? patch(stato) : patch;
+      Object.keys(p || {}).forEach(function (k) { stato[k] = p[k]; });
+      ascoltatori.slice().forEach(function (f) { f(stato); });
+    },
+    subscribe: function (f) {
+      ascoltatori.push(f);
+      return function () { ascoltatori = ascoltatori.filter(function (x) { return x !== f; }); };
+    }
+  };
+}
+
+/* ---------- 5. Telefono o PC ---------- */
+function isTelefono() { return window.innerWidth < 900; }
+function sulCambioModo(fn) {
+  var mq = window.matchMedia('(min-width: 900px)');
+  var f = function () { fn(isTelefono()); };
+  if (mq.addEventListener) mq.addEventListener('change', f); else if (mq.addListener) mq.addListener(f);
+}
+
+/* ---------- 6. Torna indietro ---------- */
+var Indietro = (function () {
+  var pila = [];
+  function aggiorna() { var b = $('.top .indietro'); if (b) b.style.display = pila.length ? '' : 'none'; }
+  window.addEventListener('popstate', function () { if (pila.length) { var f = pila.pop(); aggiorna(); f(); } });
+  return {
+    // metti(funzione): ricorda come tornare indietro (es. chiudere un dettaglio)
+    metti: function (fn) { pila.push(fn); try { history.pushState({ bal: pila.length }, ''); } catch (e) { } aggiorna(); },
+    torna: function () { if (!pila.length) return false; var f = pila.pop(); aggiorna(); f(); return true; },
+    togli: function (fn) { var i = pila.lastIndexOf(fn); if (i >= 0) pila.splice(i, 1); aggiorna(); },
+    vuoto: function () { return pila.length === 0; },
+    svuota: function () { pila = []; aggiorna(); },
+    aggiorna: aggiorna
+  };
+})();
+
+/* ---------- 7. Componenti piccoli: chip, semaforo, badge ---------- */
+// tipo: 'ok' (verde) | 'warn' (giallo) | 'err' (rosso) | 'nd' (grigio)
+function chip(testo, tipo, icona) { return h('span', { class: 'chip ' + (tipo || 'nd') }, icona ? ico(icona) : null, testo); }
+// stato: 'v' verde | 'g' giallo | 'r' rosso | altro = grigio
+function semaforo(stato, etichetta) { return h('span', { class: 'sem ' + (stato || '') }, h('i'), etichetta || ''); }
+function badge(n, verde) { return n > 0 ? h('span', { class: 'badge' + (verde ? ' verde' : '') }, n > 99 ? '99+' : n) : null; }
+// scadenza -> chip: giallo entro 30 giorni, rosso se scaduta
+function chipScadenza(dataIso) {
+  var g = giorniTra(OGGI, dataIso);
+  if (g < 0) return chip('Scaduta il ' + formattaData(dataIso), 'err', 'allarme');
+  if (g <= 30) return chip('Scade ' + relativa(dataIso) + ' (' + formattaData(dataIso) + ')', 'warn', 'scadenza');
+  return chip('Valida fino al ' + formattaData(dataIso), 'ok', 'check');
+}
+// riga elenco con cerchio icona verde
+function riga(o) {
+  // o: {icona, titolo, sotto, fine (nodo), al (funzione), colore:'rosso'|'giallo'|'chiaro'|'grigio'}
+  var corpo = h('div', { class: 'corpo' }, h('div', { class: 't' }, o.titolo), o.sotto ? h('div', { class: 's' }, o.sotto) : null);
+  var fine = o.fine ? h('div', { class: 'fine' }, o.fine) : (o.al ? h('div', { class: 'fine' }, ico('freccia', 20)) : null);
+  var par = [h('span', { class: 'cerchio ' + (o.colore || '') }, ico(o.icona || 'pallino')), corpo, fine];
+  return o.al ? h('button', { class: 'riga', type: 'button', onclick: o.al }, par) : h('div', { class: 'riga' }, par);
+}
+// ricerca: campo con icona. al(testo) viene chiamata ad ogni lettera. Sul PC il tasto "/" la attiva.
+function ricerca(o) {
+  o = o || {};
+  var inp = h('input', { type: 'search', placeholder: o.segnaposto || 'Cosa vuoi fare?', 'aria-label': o.segnaposto || 'Cerca', autocomplete: 'off' });
+  inp.addEventListener('input', function () { if (o.al) o.al(inp.value); });
+  return h('label', { class: 'ricerca' }, ico('cerca'), inp, h('span', { class: 'tasto' }, '/'));
+}
+document.addEventListener('keydown', function (e) {
+  var t = e.target && e.target.tagName;
+  if (e.key === '/' && t !== 'INPUT' && t !== 'TEXTAREA' && t !== 'SELECT') {
+    var r = $('.ricerca input'); if (r) { e.preventDefault(); r.focus(); }
+  }
+  if (e.key === 'Escape') { if (_modaleAperta) _modaleAperta.chiudi(); else if (_sheetAperto) chiudiSheet(); }
+});
+
+/* ---------- 8. Barra inferiore (telefono) e barra laterale (PC) ---------- */
+// voci: [{id, icona, etichetta, badge}]. Le prime 4 restano in barra; le altre vanno in "Altro".
+function tabbar(voci, attiva, al, extra) {
+  var principali = voci.slice(0, 4);
+  var resto = voci.slice(4).concat(extra || []);
+  var nav = h('nav', { class: 'tabbar', 'aria-label': 'Menu principale' });
+  principali.forEach(function (v) {
+    nav.appendChild(h('button', { type: 'button', class: v.id === attiva ? 'attiva' : '', 'aria-label': v.etichetta, onclick: function () { al(v.id); } },
+      ico(v.icona, 26), h('span', null, v.etichetta), badge(v.badge)));
+  });
+  if (resto.length) {
+    var inAltro = resto.some(function (v) { return v.id === attiva; });
+    nav.appendChild(h('button', { type: 'button', class: inAltro ? 'attiva' : '', 'aria-label': 'Altro', onclick: function () {
+      apriSheet({ titolo: 'Altro', corpo: h('div', { class: 'lista' }, resto.map(function (v) {
+        return riga({ icona: v.icona, titolo: v.etichetta, fine: badge(v.badge), al: function () { chiudiSheet(); al(v.id); } });
+      })) });
+    } }, ico('altro', 26), h('span', null, 'Altro')));
+  }
+  return nav;
+}
+// cfg: {sede, sigla, gruppi:[{nome, voci:[{id, icona, etichetta, badge}]}], attiva, al, ricerca:true}
+function sidebar(cfg) {
+  var el = h('aside', { class: 'sidebar', 'aria-label': 'Menu laterale' },
+    h('div', { class: 'marchio' }, h('b', null, cfg.sede || 'C.R.I. Bal'), h('span', { class: 'sigla' }, cfg.sigla || '')));
+  if (cfg.ricerca) el.appendChild(ricerca({ segnaposto: 'Cosa vuoi fare?', al: cfg.alRicerca }));
+  (cfg.gruppi || []).forEach(function (g) {
+    if (g.nome) el.appendChild(h('div', { class: 'gruppo-tit' }, g.nome));
+    g.voci.forEach(function (v) {
+      el.appendChild(h('button', { type: 'button', class: 'voce' + (v.id === cfg.attiva ? ' attiva' : ''), onclick: function () { cfg.al(v.id); } },
+        ico(v.icona, 22), h('span', null, v.etichetta), badge(v.badge)));
+    });
+  });
+  return el;
+}
+
+/* ---------- 9. Pannello dettaglio (sheet): foglio dal basso su telefono, pannello a destra su PC ---------- */
+var _sheetAperto = null;
+function apriSheet(o) {
+  // o: {titolo, corpo (nodo/testo/lista), azioni:[bottoni], alChiudi}
+  var app = $('.bal-app') || document.body;
+  if (_sheetAperto) _sheetAperto.rimuovi(true);
+  var velo = h('div', { class: 'velo', onclick: function () { chiudiSheet(); } });
+  var chiudiBtn = h('button', { type: 'button', class: 'btn btn-ghost btn-icona', 'aria-label': 'Chiudi', onclick: function () { chiudiSheet(); } }, ico('croce', 24));
+  var sheet = h('section', { class: 'sheet', role: 'dialog', 'aria-label': o.titolo || 'Dettaglio' },
+    h('div', { class: 'sheet-testa' }, h('h2', null, o.titolo || ''), chiudiBtn),
+    h('div', { class: 'sheet-corpo' }, o.corpo),
+    o.azioni && o.azioni.length ? h('div', { class: 'sheet-azioni' }, o.azioni) : null);
+  document.body.appendChild(velo); document.body.appendChild(sheet);
+  app.classList.add('con-sheet');
+  var rimossa = false;
+  var back = function () { chiudiSheet(true); };
+  var s = {
+    el: sheet,
+    rimuovi: function (subito) {
+      if (rimossa) return; rimossa = true;
+      Indietro.togli(back);
+      sheet.classList.remove('aperto'); velo.classList.remove('aperto');
+      var fine = function () { if (sheet.parentNode) sheet.parentNode.removeChild(sheet); if (velo.parentNode) velo.parentNode.removeChild(velo); };
+      if (subito) fine(); else setTimeout(fine, 220);
+      app.classList.remove('con-sheet');
+      if (_sheetAperto === s) _sheetAperto = null;
+      if (o.alChiudi) o.alChiudi();
+    }
+  };
+  _sheetAperto = s;
+  Indietro.metti(back);
+  setTimeout(function () { sheet.classList.add('aperto'); velo.classList.add('aperto'); chiudiBtn.focus(); }, 20);
+  return s;
+}
+function chiudiSheet(giaInPila) { if (_sheetAperto) _sheetAperto.rimuovi(false); }
+
+/* ---------- 10. Modale, conferma, toast ---------- */
+var _modaleAperta = null;
+function modale(o) {
+  // o: {titolo, corpo, bottoni:[{testo, classe, al, chiudi}], grande}
+  if (_modaleAperta) _modaleAperta.chiudi();
+  var bott = (o.bottoni && o.bottoni.length) ? o.bottoni : [{ testo: 'Ok', classe: 'btn-primario' }];
+  var velo = h('div', { class: 'velo-modale' });
+  var m = { el: velo };
+  m.chiudi = function () { if (velo.parentNode) velo.parentNode.removeChild(velo); if (_modaleAperta === m) _modaleAperta = null; };
+  var cont = h('div', { class: 'modale' + (o.grande ? ' grande' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': o.titolo || 'Avviso' },
+    o.titolo ? h('h2', null, o.titolo) : null, o.corpo,
+    h('div', { class: 'bottoni' }, bott.map(function (b) {
+      return h('button', { type: 'button', class: 'btn ' + (b.classe || ''), onclick: function () {
+        var ok = b.al ? b.al(m) : true;
+        if (b.chiudi !== false && ok !== false) m.chiudi();
+      } }, b.testo);
+    })));
+  velo.appendChild(cont);
+  velo.addEventListener('click', function (e) { if (e.target === velo) m.chiudi(); });
+  document.body.appendChild(velo);
+  _modaleAperta = m;
+  var primo = $('button', cont); if (primo) primo.focus();
+  return m;
+}
+function conferma(testo, siFn, o) {
+  o = o || {};
+  return modale({ titolo: o.titolo || 'Sei sicuro?', corpo: h('p', null, testo), bottoni: [
+    { testo: o.si || 'Sì, conferma', classe: o.allarme ? 'btn-allarme' : 'btn-primario', al: function () { if (siFn) siFn(); } },
+    { testo: 'Annulla' }] });
+}
+var _toastT = null;
+function toast(msg, tipo, ms) {
+  var vecchio = $('.toast'); if (vecchio) vecchio.parentNode.removeChild(vecchio);
+  var t = h('div', { class: 'toast ' + (tipo || ''), role: 'status' }, msg);
+  document.body.appendChild(t);
+  clearTimeout(_toastT);
+  _toastT = setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, ms || 3000);
+  return t;
+}
+
+/* ---------- 11. Campi con validazione e messaggi che spiegano COME correggere ---------- */
+var _campoN = 0;
+function campo(o) {
+  // o: {id, etichetta, tipo:'testo'|'numero'|'data'|'ora'|'tel'|'select'|'area'|'check',
+  //     valore, obbligatorio, opzioni:[{v,t}|testo], min, max, aiuto, segnaposto, valida:function(v){return 'messaggio'|''}}
+  var id = o.id || ('campo' + (++_campoN)), tipo = o.tipo || 'testo', et = o.etichetta || '';
+  var inp;
+  if (tipo === 'select') {
+    inp = h('select', { id: id }, h('option', { value: '' }, 'Scegli...'), (o.opzioni || []).map(function (x) {
+      var v = typeof x === 'object' ? x.v : x, t = typeof x === 'object' ? x.t : x;
+      return h('option', { value: v }, t);
+    }));
+  } else if (tipo === 'area') inp = h('textarea', { id: id, placeholder: o.segnaposto || '' });
+  else if (tipo === 'check') inp = h('input', { id: id, type: 'checkbox' });
+  else {
+    var tp = tipo === 'data' ? 'date' : tipo === 'ora' ? 'time' : tipo === 'tel' ? 'tel' : 'text';
+    inp = h('input', { id: id, type: tp, placeholder: o.segnaposto || '', inputmode: tipo === 'numero' ? 'decimal' : null, autocomplete: 'off' });
+  }
+  if (o.valore !== undefined && o.valore !== null) { if (tipo === 'check') inp.checked = !!o.valore; else inp.value = o.valore; }
+  var err = h('div', { class: 'err', id: id + '-err', role: 'alert' });
+  inp.setAttribute('aria-describedby', id + '-err');
+  var el = tipo === 'check'
+    ? h('div', { class: 'campo check' }, h('label', { for: id }, inp, et), err)
+    : h('div', { class: 'campo' }, h('label', { for: id }, et, o.obbligatorio ? h('span', { class: 'obbl' }, ' (obbligatorio)') : null),
+      inp, o.aiuto ? h('div', { class: 'aiuto' }, o.aiuto) : null, err);
+  el.input = inp;
+  el.valore = function () { return tipo === 'check' ? inp.checked : inp.value.trim(); };
+  el.imposta = function (v) { if (tipo === 'check') inp.checked = !!v; else inp.value = v; };
+  el.errore = function (msg) {
+    el.classList.toggle('errore', !!msg); err.textContent = msg || '';
+    inp.setAttribute('aria-invalid', msg ? 'true' : 'false');
+  };
+  // controlla il valore e mostra un messaggio chiaro. Ritorna true se va bene.
+  el.valida = function () {
+    var v = el.valore(), msg = '';
+    if (tipo === 'check') { if (o.obbligatorio && !v) msg = 'Spunta la casella "' + et + '" per continuare.'; }
+    else if (v === '') {
+      if (o.obbligatorio) msg = tipo === 'select' ? 'Manca "' + et + '": tocca il riquadro e scegli una voce dall\'elenco.'
+        : tipo === 'data' ? 'Manca "' + et + '": tocca il riquadro e scegli il giorno dal calendario.'
+        : tipo === 'ora' ? 'Manca "' + et + '": scrivi l\'ora così, per esempio 08:30.'
+        : 'Manca "' + et + '": scrivilo nel riquadro qui sopra.';
+    } else if (tipo === 'numero') {
+      var n = parseFloat(v.replace(',', '.'));
+      if (isNaN(n) || !/^-?[0-9]+([.,][0-9]+)?$/.test(v)) msg = 'In "' + et + '" scrivi solo cifre, per esempio 120 (senza lettere né spazi).';
+      else if (o.min !== undefined && n < o.min) msg = '"' + et + '" è troppo basso: scrivi un numero da ' + o.min + (o.max !== undefined ? ' a ' + o.max : ' in su') + '.';
+      else if (o.max !== undefined && n > o.max) msg = '"' + et + '" è troppo alto: scrivi un numero ' + (o.min !== undefined ? 'da ' + o.min + ' ' : '') + 'fino a ' + o.max + '.';
+    } else if (tipo === 'tel') {
+      if (v.replace(/[^0-9]/g, '').length < 9) msg = 'Il telefono deve avere almeno 9 cifre: controlla di non aver dimenticato un numero.';
+    } else if (tipo === 'data') {
+      if (o.min && v < o.min) msg = 'La data deve essere dal ' + formattaData(o.min) + ' in poi: scegli un giorno più avanti.';
+      else if (o.max && v > o.max) msg = 'La data deve essere entro il ' + formattaData(o.max) + ': scegli un giorno prima.';
+    } else if (tipo === 'ora') {
+      if (!/^[0-9]{2}:[0-9]{2}$/.test(v)) msg = 'L\'ora non è completa: scrivila così, per esempio 08:30.';
+      else if (o.dopo) { var lim = typeof o.dopo === 'function' ? o.dopo() : o.dopo; if (lim && v <= lim) msg = '"' + et + '" deve essere dopo le ' + lim + ': scegli un\'ora più tardi.'; }
+    }
+    if (!msg && o.valida) msg = o.valida(v) || '';
+    el.errore(msg);
+    return !msg;
+  };
+  inp.addEventListener('change', function () { if (el.classList.contains('errore') || inp.value !== '') el.valida(); });
+  inp.addEventListener('input', function () { if (el.classList.contains('errore')) el.valida(); });
+  return el;
+}
+// controlla tutti i campi; porta il cursore sul primo sbagliato. Ritorna true se tutto ok.
+function validaTutti(campi) {
+  var primo = null;
+  campi.forEach(function (c) { if (!c.valida() && !primo) primo = c; });
+  if (primo) { primo.input.focus(); if (primo.scrollIntoView) primo.scrollIntoView({ block: 'center' }); }
+  return !primo;
+}
+
+/* ---------- 12. Codice schermata e "Segnala un problema" ---------- */
+var _codCorrente = '';
+function mostraCod(cod) {
+  _codCorrente = cod || '';
+  var e = $('.cod');
+  if (!e) { e = h('div', { class: 'cod', 'aria-label': 'Codice schermata' }); document.body.appendChild(e); }
+  e.textContent = _codCorrente;
+}
+var Segnala = {
+  elenco: [],   // le segnalazioni restano in memoria (si perdono ricaricando la pagina)
+  apri: function () {
+    var tipo = campo({ etichetta: 'Che cosa non va?', tipo: 'select', obbligatorio: true,
+      opzioni: ['Non capisco cosa fare', 'Una scritta è sbagliata', 'Un tasto non funziona', 'Manca qualcosa', 'Altro'] });
+    var testo = campo({ etichetta: 'Racconta in breve', tipo: 'area', obbligatorio: true, segnaposto: 'Per esempio: non trovo dove cambiare il turno' });
+    modale({ titolo: 'Segnala un problema',
+      corpo: [h('p', { class: 'sec' }, 'Schermata: ', h('b', null, _codCorrente || '-')), tipo, testo],
+      bottoni: [
+        { testo: 'Invia segnalazione', classe: 'btn-primario', al: function () {
+          if (!validaTutti([tipo, testo])) return false;
+          Segnala.elenco.push({ cod: _codCorrente, tipo: tipo.valore(), testo: testo.valore(), quando: formattaData(OGGI) });
+          toast('Segnalazione registrata (' + _codCorrente + '). Grazie!', 'ok');
+        } },
+        { testo: 'Annulla' }] });
+  },
+  esporta: function () {
+    esportaCSV('segnalazioni.csv', Segnala.elenco, ['quando', 'cod', 'tipo', 'testo']);
+  }
+};
+
+/* ---------- 13. QR finto (a quadratini, NON leggibile da nessun lettore) ---------- */
+function qrFinto(seme, n) {
+  n = n || 25;
+  var s = 0, str = String(seme || 'bal');
+  for (var i = 0; i < str.length; i++) s = (s * 31 + str.charCodeAt(i)) >>> 0;
+  function rnd() { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }
+  var d = '';
+  for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (rnd() > 0.52) d += 'M' + (x + 1) + ' ' + (y + 1) + 'h1v1h-1z';
+  // niente "occhi" agli angoli: così nessuna app lo scambia per un vero QR
+  var svg = '<svg viewBox="0 0 ' + (n + 2) + ' ' + (n + 2) + '" shape-rendering="crispEdges" role="img" aria-label="QR di prova"><path fill="#000" d="' + d + '"/></svg>';
+  return h('span', { class: 'qr' }, h('span', { html: svg }), h('div', { class: 'cap' }, 'QR DI PROVA'));
+}
+
+/* ---------- 14. Tessera volontario ---------- */
+function tessera(p, alToccare) {
+  var g = giorniTra(OGGI, p.scadenzaIdoneita);
+  var stato = g < 0 ? chip('Idoneità scaduta il ' + formattaData(p.scadenzaIdoneita), 'err', 'allarme')
+    : g <= 30 ? chip('Idoneità scade ' + relativa(p.scadenzaIdoneita), 'warn', 'scadenza')
+    : chip('Idoneità valida fino al ' + formattaData(p.scadenzaIdoneita), 'ok', 'check');
+  var qr = qrFinto(p.tessera, 17); qr.className = 'qr-mini'; $('.cap', qr).style.display = 'none';
+  var t = h('button', { type: 'button', class: 'tessera', 'aria-label': 'Apri il QR a schermo intero', onclick: alToccare || function () {
+    modale({ titolo: p.nome + ' ' + p.cognome, grande: true, corpo: [h('p', { class: 'sec' }, 'Tessera n. ' + p.tessera), qrFinto(p.tessera, 25)],
+      bottoni: [{ testo: 'Chiudi', classe: 'btn-primario' }] });
+  } },
+    h('div', { class: 'sede' }, 'C.R.I. Bal · Volontario'),
+    h('div', { class: 'nome' }, p.nome + ' ' + p.cognome),
+    h('div', { class: 'ruoli' }, p.ruoli.map(function (r) { return h('span', null, r); })),
+    h('div', { class: 'riga-t' }, h('div', null, h('div', { class: 'num' }, 'Tessera n. ' + p.tessera), h('div', { style: 'margin-top:6px' }, stato)), qr));
+  return t;
+}
+
+/* ---------- 15. Esporta CSV e stampa ---------- */
+// righe: lista di liste, oppure lista di oggetti (con colonne = nomi delle chiavi). Separatore ";" (Excel italiano).
+function esportaCSV(nomeFile, righe, colonne) {
+  var oggetti = righe.length > 0 && !Array.isArray(righe[0]);
+  var cols = colonne || (oggetti ? Object.keys(righe[0]) : null);
+  var tutte = righe.map(function (r) { return oggetti ? cols.map(function (c) { return r[c]; }) : r; });
+  if (cols) tutte.unshift(cols);   // prima riga = titoli delle colonne
+  var csv = tutte.map(function (r) {
+    return r.map(function (v) {
+      v = (v === null || v === undefined) ? '' : String(v);
+      return /[";\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+    }).join(';');
+  }).join('\r\n');
+  try {
+    var blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = h('a', { href: url, download: nomeFile || 'esportazione.csv' });
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+    toast('File "' + (nomeFile || 'esportazione.csv') + '" salvato nella cartella Download.', 'ok');
+  } catch (e) { toast('Non riesco a salvare il file su questo PC.', 'err'); }
+  return csv;
+}
+function stampa() { try { window.print(); } catch (e) { toast('La stampa non è disponibile qui.', 'err'); } }
+
+/* ---------- 16. Avvio dell'app: costruisce lo scheletro della pagina ---------- */
+var Kit = {
+  cfg: null, nav: null, ruolo: 'volontario',
+  // Kit.avvia({sigla:'TUR', titolo:'Turni', sede:'C.R.I. Bal', cod:'TUR-1'})
+  avvia: function (cfg) {
+    Kit.cfg = cfg;
+    var indietro = h('button', { type: 'button', class: 'indietro', 'aria-label': 'Torna indietro', style: 'display:none', onclick: function () { Indietro.torna(); } }, ico('freccia_sx', 26));
+    var app = h('div', { class: 'bal-app' },
+      h('aside', { class: 'sidebar' }),
+      h('div', { class: 'col' },
+        h('div', { class: 'prova' }, 'Dati di prova',
+            h('span', { class: 'prova-ext' }, '14/11/2026 · Vedi come:',
+              (function () {
+                var ruoli = cfg.ruoli || [{ id: 'volontario', nome: 'Volontario' }, { id: 'responsabile', nome: 'Responsabile' }, { id: 'supervisore', nome: 'Supervisore' }];
+                Kit.ruolo = cfg.ruolo || ruoli[0].id;
+                var sel = h('select', { class: 'prova-sel', 'aria-label': 'Vedi come', onchange: function () { Kit.ruolo = sel.value; if (cfg.alRuolo) cfg.alRuolo(Kit.ruolo); } },
+                  ruoli.map(function (r) { return h('option', { value: r.id }, r.nome); }));
+                sel.value = Kit.ruolo; return sel;
+              })(),
+              h('button', { type: 'button', class: 'prova-btn', 'data-no-test': '1', onclick: function () { try { PORTALE.reset(); } catch (e) {} if (cfg.alRicomincia) cfg.alRicomincia(); else location.reload(); } }, 'Ricomincia'))),
+        h('div', { class: 'testa' },
+          h('header', { class: 'top' }, indietro,
+            h('div', { class: 'marchio' }, h('b', null, cfg.sede || 'C.R.I. Bal')),
+            h('span', { class: 'sigla' }, cfg.sigla || ''),
+            h('h1', { class: 'tit', id: 'titolo-app' }, cfg.titolo || ''),
+            h('div', { class: 'az', id: 'azioni-app' }))),
+        h('main', { class: 'main', id: 'main' })),
+      h('nav', { class: 'tabbar' }));
+    document.body.appendChild(app);
+    document.body.appendChild(h('button', { type: 'button', class: 'segnala', onclick: Segnala.apri }, ico('bandiera'), 'Segnala un problema'));
+    mostraCod(cfg.cod || (cfg.sigla + '-1'));
+    return $('#main');
+  },
+  titolo: function (t) { var e = $('#titolo-app'); if (e) e.textContent = t; },
+  azioni: function (nodi) { var e = $('#azioni-app'); if (e) { svuota(e); aggiungi(e, nodi); } },
+  // mette il contenuto nella zona principale
+  render: function (contenuto) { var m = $('#main'); svuota(m); aggiungi(m, contenuto); window.scrollTo(0, 0); return m; },
+  // Kit.navigazione({gruppi:[{nome, voci:[...]}], tab:['casa','persone'], attiva:'casa', al:function(id){...}})
+  // Le voci in "tab" (max 4) vanno nella barra in basso, le altre in "Altro". Sul PC si vede la barra laterale.
+  navigazione: function (cfg) {
+    Kit.nav = cfg;
+    var tutte = []; cfg.gruppi.forEach(function (g) { g.voci.forEach(function (v) { tutte.push(v); }); });
+    var inTab = (cfg.tab || tutte.slice(0, 4).map(function (v) { return v.id; })).slice(0, 4);
+    var voceTab = inTab.map(function (id) { return tutte.filter(function (v) { return v.id === id; })[0]; });
+    var altre = tutte.filter(function (v) { return inTab.indexOf(v.id) < 0; });
+    var vai = function (id) { cfg.attiva = id; Kit.navigazione(cfg); cfg.al(id); };
+    var vecchiaT = $('.tabbar'), vecchiaS = $('.sidebar');
+    vecchiaT.parentNode.replaceChild(tabbar(voceTab, cfg.attiva, vai, altre), vecchiaT);
+    vecchiaS.parentNode.replaceChild(sidebar({ sede: Kit.cfg.sede, sigla: Kit.cfg.sigla, gruppi: cfg.gruppi, attiva: cfg.attiva, al: vai,
+      ricerca: cfg.ricerca !== false, alRicerca: cfg.alRicerca }), vecchiaS);
+  },
+  vai: function (id) { if (Kit.nav) { Kit.nav.attiva = id; Kit.navigazione(Kit.nav); Kit.nav.al(id); } }
+};
+
+</script>
+<script>
+/* =====================================================================
+   CAS - Cassa - PARTE COMUNE a V1 (Libro cassa) e V2 (Le buste)
+   Qui ci sono: dati e regole, nuovo movimento, rimborsi, dettaglio,
+   pronto per la fattura, carburante, avvio. Le schermate che cambiano
+   fra le due versioni stanno in CAS_V1 / CAS_V2 (oggetto CASV).
+   ===================================================================== */
+var P = PORTALE;
+var OGGI_ISO = '2026-11-14';
+var MESE_DA_CHIUDERE = '2026-10';
+var IO = 'P26';                                   // il volontario di prova (Giovanni Rossi, come in Turni)
+var PERS = { cassiere: 'P12', responsabile: 'P05', supervisore: 'P01' };
+var AREA_RESP = 'Autoparco';                      // area del "Responsabile di area" di prova
+var BUSTE = ['Autoparco', 'Eventi', 'Magazzino', 'Sede', 'Convenzioni'];
+var ICONA_BUSTA = { Autoparco: 'mezzo', Eventi: 'bandiera', Magazzino: 'magazzino', Sede: 'casa', Convenzioni: 'documento' };
+var CAT_BUSTA = { 'Carburante': 'Autoparco', 'Autoparco': 'Autoparco', 'Eventi': 'Eventi', 'Manifestazioni': 'Eventi',
+  'Materiale sanitario': 'Magazzino', 'Materiale': 'Magazzino', 'Pulizie': 'Magazzino', 'Utenze': 'Sede', 'Assicurazioni': 'Sede',
+  'Segreteria': 'Sede', 'Offerte': 'Sede', 'Quote soci': 'Sede', 'Rimborsi': 'Sede', 'Convenzioni': 'Convenzioni' };
+var CAT_ENTRATE = ['Offerte', 'Quote soci', 'Convenzioni', 'Manifestazioni', 'Altra entrata'];
+var CAT_USCITE = ['Carburante', 'Materiale sanitario', 'Materiale', 'Pulizie', 'Utenze', 'Assicurazioni', 'Segreteria', 'Autoparco', 'Eventi', 'Rimborsi', 'Altra uscita'];
+var DEF_BUSTA = { Autoparco: { U: 'Carburante', E: 'Altra entrata' }, Eventi: { U: 'Eventi', E: 'Manifestazioni' },
+  Magazzino: { U: 'Materiale', E: 'Altra entrata' }, Sede: { U: 'Utenze', E: 'Offerte' }, Convenzioni: { U: 'Altra uscita', E: 'Convenzioni' } };
+var METODI = ['Contanti', 'Bonifico', 'Carta sede'];
+var NOMI_APP = { TUR: 'Turni', MAG: 'Magazzino', USC: 'Uscite', PER: 'Persone e soci', AUT: 'Autoparco', SED: 'Sede e direzione', EVE: 'Eventi', CAS: 'Cassa', VOL: 'Il mio portale' };
+var SOGLIA_FOTO = 20;                              // PROVVISORIO: sopra 20 euro serve la foto
+var CASV = {};                                     // riempito da V1 o V2
+var SCH = {};                                      // schermate (id voce -> funzione)
+var S = null;                                      // stato in memoria
+var corrente = null;                               // funzione della schermata che si vede
+
+/* ---------- piccole utilità ---------- */
+function R2(n) { return Math.round(n * 100) / 100; }
+function E(n) {   // 12,40 € con il punto per le migliaia
+  var neg = n < 0; n = Math.abs(R2(n));
+  var s = n.toFixed(2).split('.');
+  s[0] = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return (neg ? '-' : '') + s[0] + ',' + s[1] + ' €';
+}
+function pl(n, uno, molti) { return n + ' ' + (n === 1 ? uno : molti); }   // 1 servizio, 2 servizi
+function inVirgola(n) { return R2(n).toFixed(2).replace('.', ','); }          // 28,50 (sempre due decimali)
+function num(s) { var n = parseFloat(String(s || '').replace(',', '.')); return isNaN(n) ? 0 : n; }
+function meseDi(d) { return String(d).slice(0, 7); }
+function nomeMese(m) { var p = m.split('-'); return MESI[+p[1] - 1] + ' ' + p[0]; }
+function dlr(t, v) { return h('div', null, h('dt', null, t), h('dd', null, v)); }
+function prov(testo) { return h('div', { class: 'prov-riga' }, h('span', { class: 'prov' }, 'Provvisorio'), ' Da confermare: ' + testo); }
+function vaiApp(sigla, cod) {
+  modale({ titolo: 'Apre un\'altra app', corpo: h('p', null, 'In questa prova: apre la app ' + NOMI_APP[sigla] + ' (schermata ' + cod + ')'),
+    bottoni: [{ testo: 'Ho capito', classe: 'btn-primario' }] });
+}
+function linkApp(testo, sigla, cod) {
+  return h('button', { class: 'btn btn-ghost', type: 'button', onclick: function () { vaiApp(sigla, cod); } }, testo, ico('freccia', 18));
+}
+function ruolo() { return Kit.ruolo; }
+function eCassiere() { return Kit.ruolo === 'cassiere'; }
+function vedeDettaglio() { return Kit.ruolo === 'cassiere' || Kit.ruolo === 'supervisore'; }
+function nomeUtente() { var id = PERS[Kit.ruolo] || IO; return P.nome(id); }
+
+/* ---------- numeri in parole (per "Ho scritto: quarantacinque euro") ---------- */
+var UN = ['zero', 'uno', 'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto', 'nove', 'dieci', 'undici', 'dodici', 'tredici', 'quattordici', 'quindici', 'sedici', 'diciassette', 'diciotto', 'diciannove'];
+var DEC = ['', '', 'venti', 'trenta', 'quaranta', 'cinquanta', 'sessanta', 'settanta', 'ottanta', 'novanta'];
+function sotto100(n) {
+  if (n < 20) return UN[n];
+  var d = Math.floor(n / 10), u = n % 10, b = DEC[d];
+  if (u === 1 || u === 8) b = b.slice(0, -1);
+  return b + (u === 3 ? 'tré' : (u ? UN[u] : ''));
+}
+function sotto1000(n) {
+  var c = Math.floor(n / 100), r = n % 100, s = '';
+  if (c) { s = (c === 1 ? 'cento' : UN[c] + 'cento'); if (r >= 80 && r <= 89) s = s.slice(0, -1); }
+  if (r) s += sotto100(r);
+  return s;
+}
+function inParole(n) {
+  if (n === 0) return 'zero';
+  var m = Math.floor(n / 1000), r = n % 1000, s = '';
+  if (m) s = (m === 1 ? 'mille' : sotto1000(m) + 'mila');
+  if (r) s += sotto1000(r);
+  return s;
+}
+function paroleEuro(v) {
+  var x = R2(num(v)), e = Math.floor(x), c = Math.round((x - e) * 100);
+  var s = (e === 1 ? 'un euro' : inParole(e) + ' euro');
+  if (c) s += ' e ' + (c === 1 ? 'un centesimo' : inParole(c) + ' centesimi');
+  return s;
+}
+
+/* ---------- stato (dati finti in memoria) ---------- */
+function nuovoStato() {
+  var st = { iniziale: { cassa: 520.50, banca: 4300.00 }, prossimoId: 31, ultimo: null, q: '', mese: MESE_CORR_DEF(), tipo: 'tutti',
+    buste: { Autoparco: { iniziale: 300.00 }, Eventi: { iniziale: 520.00 }, Magazzino: { iniziale: 900.00 }, Sede: { iniziale: 2600.50 }, Convenzioni: { iniziale: 500.00 } },
+    giroconti: [], chiusure: { '2026-09': true, '2026-10': false }, chiusoIl: { '2026-09': '2026-10-02' }, quadrate: {}, contati: null,
+    meseCh: MESE_DA_CHIUDERE, meseRiep: MESE_DA_CHIUDERE, bustaSel: 'Autoparco', tabRimb: null, fatture: {}, schede: {} };
+  st.movimenti = P.cassa.movimenti.map(function (r) {
+    var tipo = r.entrata > 0 ? 'E' : 'U';
+    return { id: r.id, data: r.data, descrizione: r.descrizione, categoria: r.categoria, tipo: tipo, importo: tipo === 'E' ? r.entrata : r.uscita,
+      metodo: r.metodo, conto: r.metodo === 'Contanti' ? 'cassa' : 'banca', busta: CAT_BUSTA[r.categoria] || 'Sede',
+      ricevuta: tipo === 'E' ? 'non serve' : 'ok', autore: 'Francesca Redaelli', rettifica: null, strano: false, storia: [] };
+  });
+  function m(id) { for (var i = 0; i < st.movimenti.length; i++) if (st.movimenti[i].id === id) return st.movimenti[i]; }
+  m('C08').ricevuta = 'manca';       // una ricevuta mancante in ottobre: blocca la chiusura
+  m('C28').ricevuta = 'manca';       // una anche a novembre
+  // carburante: abbinamento alla scheda cartacea
+  m('C03').carb = { mezzo: 'A1', litri: 38, scheda: 'S-1041', ok: true, daUsc: 'R03' };       // = rifornimento di Uscite/Autoparco: A1 25/10, 38 l, 71,40 €
+  m('C11').carb = { mezzo: 'Doblò', litri: 25.0, scheda: 'S-1042', ok: true, mano: true };
+  m('C21').carb = { mezzo: 'A1', litri: 37.0, scheda: '', ok: false, mano: true };
+  m('C27').carb = { mezzo: 'Doblò', litri: 24.0, scheda: 'S-1044', ok: false, daUsc: 'R10' };
+  st.rimborsi = [
+    { id: 'RB1', persona: 'P08', cosa: 'Cancelleria per il Mercatino', area: 'Eventi', importo: 18.00, data: '2026-11-12', stato: 'da approvare', foto: false },
+    { id: 'RB4', persona: IO, cosa: 'Parcheggio ospedale (dialisi, Doblò)', area: 'Autoparco', importo: 8.00, data: '2026-11-13', stato: 'da approvare', foto: false },
+    { id: 'RB2', persona: 'P06', cosa: 'Pulizia interna mezzo A1 (anticipata)', area: 'Autoparco', importo: 35.00, data: '2026-11-09', stato: 'da pagare', foto: true, approvatoDa: 'Davide Fumagalli' },
+    { id: 'RB3', persona: 'P10', cosa: 'Viaggio per servizio dialisi', area: 'Sede', importo: 22.50, data: '2026-11-03', stato: 'pagato', foto: true, approvatoDa: 'Marco Bellini', metodo: 'Contanti', pagatoIl: '2026-11-04' }
+  ];
+  st.prossimoRb = 5;
+  return st;
+}
+function MESE_CORR_DEF() { return '2026-11'; }
+
+/* ---------- calcoli ---------- */
+function ordinati() {
+  return S.movimenti.map(function (m, i) { return { m: m, i: i }; }).sort(function (a, b) {
+    return a.m.data < b.m.data ? -1 : a.m.data > b.m.data ? 1 : a.i - b.i;
+  }).map(function (x) { return x.m; });
+}
+function conSaldo() {
+  var s = S.iniziale.cassa + S.iniziale.banca;
+  return ordinati().map(function (m) { s = R2(s + (m.tipo === 'E' ? m.importo : -m.importo)); return { m: m, saldo: s }; });
+}
+function saldoConto(c, finoA) {
+  var s = S.iniziale[c];
+  S.movimenti.forEach(function (m) { if (m.conto === c && (!finoA || m.data <= finoA)) s = R2(s + (m.tipo === 'E' ? m.importo : -m.importo)); });
+  return s;
+}
+function datiBusta(nome, finoA) {
+  var b = S.buste[nome], ent = 0, usc = 0, gin = 0, gout = 0;
+  S.movimenti.forEach(function (m) { if (m.busta === nome && (!finoA || m.data <= finoA)) { if (m.tipo === 'E') ent += m.importo; else usc += m.importo; } });
+  S.giroconti.forEach(function (g) { if (!finoA || g.data <= finoA) { if (g.a === nome) gin += g.importo; if (g.da === nome) gout += g.importo; } });
+  var entrato = R2(b.iniziale + ent + gin), uscito = R2(usc + gout), saldo = R2(entrato - uscito);
+  var pct = entrato > 0 ? Math.round(uscito * 100 / entrato) : (uscito > 0 ? 100 : 0);
+  return { nome: nome, saldo: saldo, entrato: entrato, uscito: uscito, pct: pct, stato: saldo < 0 ? 'r' : (pct >= 85 ? 'g' : 'v') };
+}
+function movChiuso(m) { return !!S.chiusure[meseDi(m.data)]; }
+function nelMese(m, mese) { return mese === 'tutti' || meseDi(m.data) === mese; }
+function totali(mese) {
+  var e = 0, u = 0;
+  S.movimenti.forEach(function (m) { if (nelMese(m, mese)) { if (m.tipo === 'E') e += m.importo; else u += m.importo; } });
+  return { entrate: R2(e), uscite: R2(u), diff: R2(e - u) };
+}
+function ricevuteMancanti(mese, busta) {
+  return S.movimenti.filter(function (m) { return m.tipo === 'U' && m.ricevuta === 'manca' && meseDi(m.data) === mese && (!busta || m.busta === busta); });
+}
+function rimborsiAperti(mese) { return S.rimborsi.filter(function (r) { return meseDi(r.data) === mese && (r.stato === 'da approvare' || r.stato === 'da pagare'); }); }
+function contantiAttesi(mese) { return saldoConto('cassa', mese + '-31'); }
+function contantiContati(mese) { return S.contati === null ? contantiAttesi(mese) : num(S.contati); }
+function contantiOk(mese) { return Math.abs(contantiContati(mese) - contantiAttesi(mese)) < 0.005; }
+function doppioni(mese) {
+  var viste = {}, d = [];
+  S.movimenti.forEach(function (m) {
+    if (meseDi(m.data) !== mese || m.rettifica) return;
+    var k = m.data + '|' + m.descrizione + '|' + m.importo;
+    if (viste[k]) d.push(m); else viste[k] = true;
+  });
+  return d;
+}
+function stranide(mese) { return S.movimenti.filter(function (m) { return m.strano && meseDi(m.data) === mese; }); }
+function mediaCategoria(cat) {
+  var s = S.movimenti.filter(function (m) { return m.tipo === 'U' && m.categoria === cat && !m.rettifica; });
+  if (!s.length) return 0;
+  var t = 0; s.forEach(function (m) { t += m.importo; });
+  return t / s.length;
+}
+function importoAlto(cat, imp) {
+  var media = mediaCategoria(cat);
+  return media > 0 ? (imp >= 100 && imp > 3 * media) : imp >= 500;
+}
+
+/* ---------- registrare un movimento ---------- */
+function registra(o) {
+  var id = 'C' + (S.prossimoId++);
+  var ric = o.ricevuta || (o.foto ? 'ok' : (o.tipo === 'E' ? 'non serve' : (o.importo > SOGLIA_FOTO ? 'manca' : 'non serve')));
+  var m = { id: id, data: o.data || OGGI_ISO, descrizione: o.descrizione, categoria: o.categoria, tipo: o.tipo, importo: R2(o.importo),
+    metodo: o.metodo, conto: o.metodo === 'Contanti' ? 'cassa' : 'banca', busta: o.busta || CAT_BUSTA[o.categoria] || 'Sede',
+    ricevuta: ric, autore: nomeUtente(), rettifica: o.rettifica || null, strano: !!o.strano, storia: [] };
+  S.movimenti.push(m); S.ultimo = id;
+  return m;
+}
+
+/* ---------- schermate: scheletro ---------- */
+function mostra(fn) { corrente = fn; Kit.azioni(null); fn(); }
+function rinfresca() { var y = window.pageYOffset; if (corrente) corrente(); window.scrollTo(0, y); }
+function aggiornaNav() { navCAS(Kit.nav ? Kit.nav.attiva : CASV.home); }
+function navCAS(attiva) {
+  var def = CASV.voci(Kit.ruolo);
+  def.gruppi.forEach(function (g) { g.voci.forEach(function (v) { if (v.id === 'rimborsi') v.badge = contaBadge(); }); });
+  Kit.navigazione({ gruppi: def.gruppi, tab: def.tab, attiva: attiva, al: vaiVoce, alRicerca: cercaVoce });
+  $$('.tabbar button[aria-label="Movimento"]').forEach(function (b) { b.classList.add('tab-piu'); });
+  $$('.tabbar .badge, .sidebar .badge').forEach(function (b) { b.classList.add('verde'); });   // verde: non sono allarmi
+}
+function contaBadge() {
+  if (Kit.ruolo === 'cassiere') return S.rimborsi.filter(function (r) { return r.stato === 'da pagare'; }).length;
+  if (Kit.ruolo === 'responsabile' || Kit.ruolo === 'supervisore') return rimborsiVisibili('da approvare').length;
+  return 0;
+}
+function vaiVoce(id) {
+  Indietro.svuota(); chiudiSheet(); CASV.sel1a = false;
+  if (id === 'nuovo') { Kit.nav.attiva = CASV.ultimaVoce || CASV.home; aggiornaNav(); nuovoMov(); return; }
+  CASV.ultimaVoce = id;
+  mostra(SCH[id]);
+  aggiornaNav();
+}
+function cercaVoce(t) {
+  t = (t || '').toLowerCase().trim();
+  if (t.length < 4) return;
+  var def = CASV.voci(Kit.ruolo), trovate = [];
+  def.gruppi.forEach(function (g) { g.voci.forEach(function (v) { if (v.id !== 'nuovo' && (v.etichetta.toLowerCase().indexOf(t) >= 0 || (v.parole || '').indexOf(t) >= 0)) trovate.push(v); }); });
+  if (trovate.length === 1) vaiVoce(trovate[0].id);
+}
+function cambiaRuolo(r) {
+  Indietro.svuota(); chiudiSheet();
+  var casa = (r === 'volontario') ? 'rimborsi' : CASV.home;
+  CASV.ultimaVoce = casa;
+  navCAS(casa); mostra(SCH[casa]);
+  toast('Ora vedi la Cassa come: ' + ({ cassiere: 'Cassiere', responsabile: 'Responsabile di area', supervisore: 'Supervisore', volontario: 'Volontario' })[r]);
+}
+function ricomincia() {
+  S = nuovoStato(); Indietro.svuota(); chiudiSheet();
+  var m = $('.velo-modale'); if (m) m.parentNode.removeChild(m);
+  Kit.ruolo = 'cassiere'; var sel = $('.prova-sel'); if (sel) sel.value = 'cassiere';
+  CASV.ultimaVoce = CASV.home; navCAS(CASV.home); mostra(SCH[CASV.home]);
+  toast('Prova ricominciata da capo', 'ok');
+}
+
+/* ---------- componenti comuni ---------- */
+function saldiCard() {
+  return h('div', { class: 'saldi' },
+    h('div', { class: 'saldo-box' }, h('div', { class: 'sec' }, 'In cassa (contanti)'), h('div', { class: 'saldo-num' }, E(saldoConto('cassa')))),
+    h('div', { class: 'saldo-box' }, h('div', { class: 'sec' }, 'In banca'), h('div', { class: 'saldo-num' }, E(saldoConto('banca')))));
+}
+function chipRicevuta(m) {
+  if (m.ricevuta === 'manca') return chip('Ricevuta mancante', 'warn', 'foto');
+  return null;
+}
+function rigaMov(m, saldo) {
+  var segno = m.tipo === 'E' ? '+ ' : '− ';
+  return h('button', { class: 'mov' + (S.ultimo === m.id ? ' nuovo' : ''), type: 'button', onclick: function () { dettaglioMov(m); } },
+    h('div', { class: 'mov-sx' },
+      h('div', { class: 'mov-data' }, formattaData(m.data, 'corta')),
+      h('div', { class: 'mov-desc' }, m.descrizione),
+      h('div', { class: 'mov-chip' }, chip(m.categoria, 'nd'), chipRicevuta(m), m.rettifica ? chip('Rettifica', 'nd', 'modifica') : null)),
+    h('div', { class: 'mov-dx' }, h('div', { class: 'mov-imp ' + (m.tipo === 'E' ? 'ent' : 'usc') }, segno + E(m.importo)),
+      saldo !== undefined && saldo !== null ? h('div', { class: 'mov-saldo' }, 'Saldo ' + E(saldo)) : null));
+}
+function barraConsumo(d) {
+  return h('div', { class: 'barra ' + d.stato, role: 'img', 'aria-label': 'Speso il ' + d.pct + ' per cento' }, h('div', { class: 'barra-f', style: 'width:' + Math.min(100, d.pct) + '%' }));
+}
+function ricevutaFinta() {
+  return h('div', { class: 'ricevuta-finta', 'aria-label': 'Foto della ricevuta (finta)' }, h('div', { class: 'cap' }, 'RICEVUTA'), h('i', { class: 'b' }), h('i'), h('i', { class: 'c' }), h('i'), h('i', { class: 'b' }));
+}
+// riquadro "Scatta la foto": st.foto vero/falso
+function fotoBox(st, alCambio) {
+  var box = h('div', { class: 'box-foto' });
+  function disegna() {
+    svuota(box);
+    if (st.foto) {
+      box.appendChild(ricevutaFinta());
+      box.appendChild(h('div', { class: 'riga-flex' }, chip('Foto aggiunta', 'ok', 'check'),
+        h('button', { class: 'btn', type: 'button', onclick: function () { st.foto = false; disegna(); if (alCambio) alCambio(); } }, 'Togli la foto')));
+    } else {
+      box.appendChild(h('button', { class: 'btn btn-primario btn-blocco', type: 'button', onclick: function () { st.foto = true; disegna(); if (alCambio) alCambio(); } }, ico('foto'), 'Scatta la foto della ricevuta'));
+      box.appendChild(h('div', { class: 'sec mt' }, 'In questa prova la foto è un disegno finto. Sul telefono si aprirà la macchina fotografica.'));
+    }
+  }
+  disegna();
+  return box;
+}
+function intestaPasso(n, tot, titolo) {
+  var p = []; for (var i = 1; i <= tot; i++) p.push(h('i', { class: i <= n ? 'on' : '' }));
+  return h('div', { class: 'passi' }, h('div', { class: 'sec' }, 'Passo ' + n + ' di ' + tot), h('div', { class: 'puntini', 'aria-hidden': 'true' }, p), h('h2', null, titolo));
+}
+// tastierino grande: st.v = testo scritto (es. "45,5"); alCambio() ad ogni tocco
+function tastierino(st, alCambio) {
+  var disp = h('div', { class: 'tast-disp', 'aria-live': 'polite' });
+  var parole = h('div', { class: 'tast-parole', 'aria-live': 'polite' });
+  function agg(msg) {
+    disp.textContent = (st.v === '' ? '0' : st.v) + ' €';
+    parole.textContent = msg || (st.v === '' || num(st.v) === 0 ? 'Tocca i numeri per scrivere l\'importo.' : 'Ho scritto: ' + paroleEuro(st.v));
+  }
+  function premi(c) {
+    var v = st.v, msg = '';
+    if (c === 'del') v = v.slice(0, -1);
+    else if (c === ',') { if (v.indexOf(',') >= 0) msg = 'La virgola c\'è già: scrivila una sola volta.'; else v = (v === '' ? '0' : v) + ','; }
+    else {
+      var p = v.split(',');
+      if (p.length > 1 && p[1].length >= 2) msg = 'Dopo la virgola bastano due cifre (i centesimi).';
+      else if (p.length === 1 && p[0].length >= 6) msg = 'Importo troppo grande: scrivi al massimo 6 cifre prima della virgola.';
+      else v = (v === '0' ? '' : v) + c;
+    }
+    st.v = v; agg(msg); if (alCambio) alCambio();
+  }
+  function t(c, testo, aria) { return h('button', { class: 'tasto-n', type: 'button', 'aria-label': aria || String(testo), onclick: function () { premi(c); } }, testo); }
+  agg();
+  return h('div', null, disp, parole,
+    h('div', { class: 'tast' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(function (c) { return t(c, c); }),
+      t(',', ',', 'virgola'), t('0', '0'), t('del', ico('freccia_sx'), 'cancella l\'ultima cifra')));
+}
+
+/* ---------- NUOVO MOVIMENTO (CAS-2) ---------- */
+var NM = null;
+function nuovoMov(pre) {
+  if (Kit.ruolo !== 'cassiere') { toast('Solo il Cassiere può registrare movimenti. Tu puoi guardare i totali.', 'err', 4000); return; }
+  NM = { passo: 1, tipo: null, cat: null, busta: null, v: '', foto: false, data: OGGI_ISO, metodo: null, nota: '', ok: {}, extra: false };
+  if (pre) Object.keys(pre).forEach(function (k) { NM[k] = pre[k]; });
+  if (CASV.id === 'V2' && NM.busta && NM.passo === 1) { NM.passo = 2; NM.tipo = NM.tipo || (NM.busta === 'Convenzioni' ? 'E' : 'U'); NM.cat = DEF_BUSTA[NM.busta][NM.tipo]; }
+  mostra(passoNM);
+}
+function passoNM() {
+  mostraCod('CAS-2'); Kit.titolo('Nuovo movimento');
+  var f = [null, CASV.id === 'V2' ? NM1_buste : NM1_tipo, NM2_importo, NM3_foto][NM.passo];
+  f();
+}
+function annullaNM() { toast('Annullato: non è stato registrato nulla.'); vaiVoce(CASV.ultimaVoce || CASV.home); }
+function NM1_tipo() {
+  var freq = [['Carburante', 'U', 'Carburante', 'benzina'], ['Offerta', 'E', 'Offerte', 'cuore'], ['Quota soci', 'E', 'Quote soci', 'persone'],
+    ['Materiale', 'U', 'Materiale', 'magazzino'], ['Bolletta', 'U', 'Utenze', 'documento'], ['Pulizie', 'U', 'Pulizie', 'sole']];
+  function vaia(t, c, b) { NM.tipo = t; NM.cat = c; NM.busta = b || null; NM.passo = 2; passoNM(); }
+  Kit.render(h('div', { class: 'wiz' }, intestaPasso(1, 3, 'Che cosa registri?'),
+    h('div', { class: 'tiles' },
+      h('button', { class: 'tile ent-grande', type: 'button', onclick: function () { vaia('E', CAT_DEFAULT_E); } }, ico('piu', 30), 'Entrata', h('span', { class: 'sec' }, 'soldi che arrivano')),
+      h('button', { class: 'tile usc-grande', type: 'button', onclick: function () { vaia('U', CAT_DEFAULT_U); } }, ico('meno', 30), 'Uscita', h('span', { class: 'sec' }, 'soldi che escono'))),
+    h('div', { class: 'sez-tit' }, 'Oppure scegli uno dei più usati'),
+    h('div', { class: 'tiles' }, freq.map(function (f) {
+      return h('button', { class: 'tile', type: 'button', onclick: function () { vaia(f[1], f[2]); } }, ico(f[3], 28), f[0], h('span', { class: 'sec' }, f[1] === 'E' ? 'Entrata' : 'Uscita'));
+    })),
+    h('button', { class: 'btn btn-blocco', type: 'button', onclick: annullaNM }, 'Annulla')));
+}
+var CAT_DEFAULT_E = 'Offerte', CAT_DEFAULT_U = 'Materiale';
+function NM1_buste() {
+  Kit.render(h('div', { class: 'wiz' }, intestaPasso(1, 3, 'In quale busta?'),
+    h('div', { class: 'tiles' }, BUSTE.map(function (b) {
+      var d = datiBusta(b);
+      return h('button', { class: 'tile', type: 'button', onclick: function () { NM.busta = b; NM.tipo = (b === 'Convenzioni' ? 'E' : 'U'); NM.cat = DEF_BUSTA[b][NM.tipo]; NM.passo = 2; passoNM(); } },
+        ico(ICONA_BUSTA[b], 28), b, h('span', { class: 'sec' }, 'restano ' + E(d.saldo)));
+    })),
+    h('button', { class: 'btn btn-blocco', type: 'button', onclick: annullaNM }, 'Annulla')));
+}
+function NM2_importo() {
+  var avv = h('div', null);
+  function pulisciAvvisi() { svuota(avv); NM.ok = {}; }
+  var cima;
+  if (CASV.id === 'V2') {
+    var bU = h('button', { type: 'button', class: NM.tipo === 'U' ? 'on' : '', onclick: function () { NM.tipo = 'U'; NM.cat = DEF_BUSTA[NM.busta].U; pulisciAvvisi(); segna(); } }, 'Uscita');
+    var bE = h('button', { type: 'button', class: NM.tipo === 'E' ? 'on' : '', onclick: function () { NM.tipo = 'E'; NM.cat = DEF_BUSTA[NM.busta].E; pulisciAvvisi(); segna(); } }, 'Entrata');
+    var segna = function () { bU.className = NM.tipo === 'U' ? 'on' : ''; bE.className = NM.tipo === 'E' ? 'on' : ''; };
+    cima = [h('div', { class: 'riga-flex mb' }, chip('Busta ' + NM.busta, 'ok', ICONA_BUSTA[NM.busta]), h('button', { class: 'btn btn-ghost', type: 'button', onclick: function () { NM.passo = 1; passoNM(); } }, 'Cambia busta')),
+      h('div', { class: 'segm' }, bU, bE)];
+  } else {
+    cima = h('div', { class: 'riga-flex mb' }, chip((NM.tipo === 'E' ? 'Entrata' : 'Uscita') + ' · ' + NM.cat, 'ok', NM.tipo === 'E' ? 'piu' : 'meno'),
+      h('button', { class: 'btn btn-ghost', type: 'button', onclick: function () { NM.passo = 1; passoNM(); } }, 'Cambia'));
+  }
+  var err = h('div', { class: 'err', role: 'alert', style: 'color:var(--rosso-testo);font-weight:700;min-height:0;margin-bottom:8px' });
+  var tast = tastierino(NM, function () { pulisciAvvisi(); err.textContent = ''; });
+  function avanti() {
+    var imp = num(NM.v);
+    if (imp <= 0) { err.textContent = 'Manca l\'importo: tocca i numeri qui sopra, per esempio 4 e 5 per scrivere 45 euro.'; return; }
+    svuota(avv);
+    if (NM.tipo === 'U' && !NM.ok.alto && importoAlto(NM.cat, imp)) {
+      var media = mediaCategoria(NM.cat);
+      avv.appendChild(h('div', { class: 'card card-avviso' }, h('b', null, 'L\'importo sembra molto alto (' + E(imp) + ').'),
+        h('p', null, 'Se è giusto tocca Confermo, altrimenti correggi.' + (media > 0 ? ' Di solito per "' + NM.cat + '" si spendono circa ' + E(media) + '.' : '')),
+        h('div', { class: 'gruppo-btn' },
+          h('button', { class: 'btn btn-primario', type: 'button', onclick: function () { NM.ok.alto = true; avanti(); } }, 'Confermo'),
+          h('button', { class: 'btn', type: 'button', onclick: function () { svuota(avv); } }, 'Correggo'))));
+      avv.scrollIntoView && avv.scrollIntoView({ block: 'center' });
+      return;
+    }
+    if (CASV.id === 'V2' && NM.tipo === 'U' && !NM.ok.busta) {
+      var d = datiBusta(NM.busta);
+      if (imp > d.saldo) {
+        avv.appendChild(h('div', { class: 'card card-avviso' }, h('b', null, 'La busta ' + NM.busta + ' va sotto zero.'),
+          h('p', null, 'Nella busta restano ' + E(d.saldo) + ' e tu stai scrivendo ' + E(imp) + '. Se vuoi continuare tocca Confermo, oppure sposta prima dei soldi con un giroconto.'),
+          h('div', { class: 'gruppo-btn' },
+            h('button', { class: 'btn btn-primario', type: 'button', onclick: function () { NM.ok.busta = true; avanti(); } }, 'Confermo'),
+            h('button', { class: 'btn', type: 'button', onclick: function () { svuota(avv); } }, 'Correggo'))));
+        avv.scrollIntoView && avv.scrollIntoView({ block: 'center' });
+        return;
+      }
+    }
+    NM.strano = NM.tipo === 'U' && importoAlto(NM.cat, imp);
+    NM.passo = 3; passoNM();
+  }
+  Kit.render(h('div', { class: 'wiz' }, intestaPasso(2, 3, 'Quanto?'), cima, tast, err, avv,
+    h('div', { class: 'gruppo-btn' },
+      h('button', { class: 'btn btn-primario', type: 'button', onclick: avanti }, 'Avanti'),
+      h('button', { class: 'btn', type: 'button', onclick: function () { NM.passo = 1; passoNM(); } }, 'Indietro'))));
+}
+function NM3_foto() {
+  var imp = num(NM.v), cats = NM.tipo === 'E' ? CAT_ENTRATE : CAT_USCITE;
+  var cat = campo({ etichetta: 'Categoria', tipo: 'select', opzioni: cats, valore: NM.cat });
+  var data = campo({ etichetta: 'Data', tipo: 'data', obbligatorio: true, valore: NM.data });
+  var met = campo({ etichetta: 'Come si paga', tipo: 'select', opzioni: METODI, valore: NM.metodo || (NM.cat === 'Carburante' ? 'Carta sede' : 'Contanti') });
+  var nota = campo({ etichetta: 'Nota (facoltativa)', tipo: 'testo', valore: NM.nota, segnaposto: 'Per esempio: Carburante A1' });
+  var extra = h('div', { class: NM.extra ? '' : 'nascosto' }, cat, data, met, nota);
+  var avvFoto = h('div', null);
+  function agg() {
+    svuota(avvFoto);
+    if (NM.tipo === 'U' && !NM.foto && imp > SOGLIA_FOTO) {
+      avvFoto.appendChild(h('div', { class: 'card card-avviso' }, h('b', null, 'Senza foto la ricevuta resterà "mancante".'),
+        h('div', null, 'Potrai aggiungerla dopo dal dettaglio del movimento. Il mese non si potrà chiudere finché manca.'),
+        prov('la foto serve solo sopra ' + SOGLIA_FOTO + ' € (oppure sempre?)')));
+    }
+  }
+  agg();
+  function salva() {
+    var errori = [];
+    if (!validaTutti([cat, data, met, nota].filter(function (c) { return c.valida || true; }))) { extra.classList.remove('nascosto'); return; }
+    var d = data.valore();
+    if (d > OGGI_ISO) { data.errore('La data non può essere dopo oggi (14/11/2026): scegli oggi o un giorno passato.'); extra.classList.remove('nascosto'); return; }
+    if (S.chiusure[meseDi(d)]) { data.errore('Il mese di ' + nomeMese(meseDi(d)) + ' è chiuso. Scegli una data da novembre 2026 in poi, oppure usa "Rettifica" dal movimento da correggere.'); extra.classList.remove('nascosto'); return; }
+    if (NM.tipo === 'U' && met.valore() === 'Contanti' && imp > saldoConto('cassa')) {
+      met.errore('In cassa ci sono solo ' + E(saldoConto('cassa')) + ': scegli "Bonifico" o "Carta sede", oppure registra prima un\'entrata.'); extra.classList.remove('nascosto'); return;
+    }
+    var descr = nota.valore() || cat.valore();
+    var m = registra({ tipo: NM.tipo, importo: imp, categoria: cat.valore(), busta: (CASV.id === 'V2' ? NM.busta : null), metodo: met.valore(), data: d, descrizione: descr, foto: NM.foto, strano: NM.strano });
+    var ricNota = m.ricevuta === 'manca' ? ' Ricevuta mancante: aggiungila dal dettaglio.' : '';
+    toast('Registrato: ' + (m.tipo === 'E' ? 'entrata' : 'uscita') + ' di ' + E(m.importo) + ' (' + m.categoria + '). In cassa ora ' + E(saldoConto('cassa')) + '.' + ricNota, 'ok', 4500);
+    Indietro.svuota();
+    CASV.dopoSalva(m);
+  }
+  Kit.render(h('div', { class: 'wiz' }, intestaPasso(3, 3, 'Foto della ricevuta'),
+    h('div', { class: 'card' },
+      h('div', { class: 'forte' }, (NM.tipo === 'E' ? 'Entrata' : 'Uscita') + ' · ' + E(imp)),
+      h('div', { class: 'sec' }, 'Ho scritto: ' + paroleEuro(NM.v))),
+    fotoBox(NM, agg), avvFoto,
+    h('div', { class: 'card' },
+      h('div', { class: 'riga-flex' }, h('div', { class: 'spazio' }, h('div', { class: 'forte' }, 'Già compilato per te'),
+        h('div', { class: 'sec' }, NM.cat + ' · ' + 'oggi 14/11/2026' + (NM.busta ? ' · busta ' + NM.busta : ''))),
+        h('button', { class: 'btn', type: 'button', onclick: function () { extra.classList.toggle('nascosto'); } }, 'Cambia')),
+      extra),
+    h('div', { class: 'gruppo-btn' },
+      h('button', { class: 'btn btn-primario', type: 'button', onclick: salva }, 'Salva movimento'),
+      h('button', { class: 'btn', type: 'button', onclick: function () { NM.passo = 2; NM.nota = nota.valore(); passoNM(); } }, 'Indietro'))));
+}
+
+/* ---------- DETTAGLIO MOVIMENTO (CAS-3) ---------- */
+function dettaglioMov(m) {
+  var precedente = _codCorrente;
+  var chiuso = movChiuso(m), cass = eCassiere();
+  var ricBlocco;
+  if (m.ricevuta === 'ok') ricBlocco = [chip('Ricevuta presente', 'ok', 'check'), ricevutaFinta()];
+  else if (m.ricevuta === 'manca') ricBlocco = h('div', { class: 'card card-avviso' }, h('b', null, 'Ricevuta mancante'),
+    h('div', null, 'Questa uscita non ha la foto della ricevuta.'),
+    cass ? h('div', { class: 'mt' }, h('button', { class: 'btn btn-primario', type: 'button', onclick: function () {
+      m.ricevuta = 'ok'; m.storia.push('Ricevuta aggiunta il 14/11/2026'); toast('Ricevuta aggiunta: ora il movimento è completo.', 'ok'); dettaglioMov(m); rinfresca();
+    } }, ico('foto'), 'Aggiungi foto')) : h('div', { class: 'sec mt' }, 'Solo il Cassiere può aggiungerla.'));
+  else ricBlocco = h('div', { class: 'sec' }, 'Per questo movimento la ricevuta non serve.');
+  var corpo = [
+    h('div', { class: 'mov-grande ' + (m.tipo === 'E' ? 'ent' : '') }, (m.tipo === 'E' ? '+ ' : '− ') + E(m.importo)),
+    h('div', { class: 'forte' }, m.descrizione),
+    h('dl', { class: 'dl mt' }, dlr('Data', formattaData(m.data)), dlr('Categoria', m.categoria), dlr('Busta', m.busta),
+      dlr('Come', m.metodo + ' (' + (m.conto === 'cassa' ? 'cassa' : 'banca') + ')'), dlr('Inserito da', m.autore),
+      dlr('Mese', nomeMese(meseDi(m.data)) + (chiuso ? ' (chiuso)' : ' (aperto)')),
+      m.rettifica ? dlr('Rettifica del movimento', m.rettifica) : null),
+    h('div', { class: 'sez-tit' }, 'Ricevuta'), ricBlocco];
+  if (m.carb) corpo.push(h('div', { class: 'sez-tit' }, 'Carburante'), h('div', null, m.carb.mezzo + ' · ' + String(m.carb.litri).replace('.', ',') + ' litri · scheda ' + (m.carb.scheda || 'da abbinare')));
+  if (m.storia.length) corpo.push(h('div', { class: 'sez-tit' }, 'Storia'), h('ul', null, m.storia.map(function (s) { return h('li', null, s); })));
+  var azioni = [];
+  if (cass && !chiuso) azioni.push(h('button', { class: 'btn btn-primario', type: 'button', onclick: function () { correggi(m); } }, ico('modifica'), 'Correggi'));
+  if (cass && chiuso) {
+    corpo.push(h('div', { class: 'card card-avviso mt' }, ico('lucchetto'), h('b', null, ' Mese chiuso e sigillato'),
+      h('div', null, 'Questo movimento non si cambia più e non si cancella. Se c\'è un errore, fai una riga di rettifica: l\'originale resta com\'è.')));
+    azioni.push(h('button', { class: 'btn btn-primario', type: 'button', onclick: function () { rettifica(m); } }, ico('modifica'), 'Fai una rettifica'));
+  }
+  if (!cass) corpo.push(h('div', { class: 'sec mt' }, 'Solo il Cassiere può correggere. Tu puoi guardare.'));
+  apriSheet({ titolo: 'Movimento ' + m.id, corpo: corpo, azioni: azioni, alChiudi: function () { mostraCod(precedente); } });
+  mostraCod('CAS-3');
+}
+function correggi(m) {
+  var d = campo({ etichetta: 'Descrizione', tipo: 'testo', obbligatorio: true, valore: m.descrizione });
+  var i = campo({ etichetta: 'Importo (in euro)', tipo: 'numero', obbligatorio: true, min: 0.01, max: 99999.99, valore: inVirgola(m.importo) });
+  var c = campo({ etichetta: 'Categoria', tipo: 'select', opzioni: m.tipo === 'E' ? CAT_ENTRATE : CAT_USCITE, valore: m.categoria });
+  modale({ titolo: 'Correggi il movimento', corpo: [h('p', { class: 'sec' }, 'Il mese è ancora aperto, quindi puoi correggere. La modifica resta scritta nella storia.'), d, i, c],
+    bottoni: [{ testo: 'Salva', classe: 'btn-primario', al: function () {
+      if (!validaTutti([d, i, c])) return false;
+      var nuovo = R2(num(i.valore())), v = [];
+      if (nuovo !== m.importo) v.push('importo ' + E(m.importo) + ' → ' + E(nuovo));
+      if (d.valore() !== m.descrizione) v.push('descrizione cambiata');
+      if (c.valore() !== m.categoria) v.push('categoria ' + m.categoria + ' → ' + c.valore());
+      if (!v.length) { toast('Non hai cambiato nulla.'); return; }
+      m.importo = nuovo; m.descrizione = d.valore(); m.categoria = c.valore();
+      m.storia.push('Corretto il 14/11/2026: ' + v.join(', '));
+      toast('Correzione salvata.', 'ok'); dettaglioMov(m); rinfresca();
+    } }, { testo: 'Annulla' }] });
+}
+function rettifica(m) {
+  var nuovo = campo({ etichetta: 'Importo giusto (in euro)', tipo: 'numero', obbligatorio: true, min: 0.01, max: 99999.99, valore: inVirgola(m.importo),
+    aiuto: 'Scrivi quanto doveva essere. Per esempio 54,00.' });
+  var motivo = campo({ etichetta: 'Motivo', tipo: 'area', obbligatorio: true, segnaposto: 'Per esempio: avevo scritto 45 invece di 54' });
+  modale({ titolo: 'Rettifica', corpo: [h('p', null, 'Scrivi l\'importo giusto: aggiungo una riga nuova con la differenza, datata oggi. Il movimento originale non cambia.'), nuovo, motivo],
+    bottoni: [{ testo: 'Salva rettifica', classe: 'btn-primario', al: function () {
+      if (!validaTutti([nuovo, motivo])) return false;
+      var giusto = R2(num(nuovo.valore())), diff = R2(giusto - m.importo);
+      if (diff === 0) { nuovo.errore('L\'importo giusto è uguale a quello già scritto: cambia il numero, oppure tocca Annulla.'); return false; }
+      var r = registra({ tipo: diff > 0 ? m.tipo : (m.tipo === 'E' ? 'U' : 'E'), importo: Math.abs(diff), categoria: m.categoria, busta: m.busta, metodo: m.metodo,
+        descrizione: 'Rettifica di ' + m.id + ': ' + motivo.valore(), rettifica: m.id, ricevuta: 'non serve' });
+      m.storia.push('Rettifica ' + r.id + ' del 14/11/2026 (' + (r.tipo === 'E' ? '+' : '−') + E(r.importo) + ')');
+      toast('Rettifica registrata come nuova riga (' + r.id + ') di novembre. Il movimento originale è rimasto com\'era.', 'ok', 4500);
+      chiudiSheet(); rinfresca();
+    } }, { testo: 'Annulla' }] });
+}
+
+/* ---------- RIMBORSI (CAS-4 e CAS-4a) ---------- */
+function rimborsiVisibili(stato) {
+  return S.rimborsi.filter(function (r) {
+    if (stato && r.stato !== stato) return false;
+    if (Kit.ruolo === 'volontario') return r.persona === IO;
+    if (Kit.ruolo === 'responsabile') return r.area === AREA_RESP;
+    return true;
+  });
+}
+var STATI_RIMB = [['da approvare', 'Da approvare'], ['da pagare', 'Da pagare'], ['pagato', 'Pagati'], ['rifiutato', 'Rifiutati']];
+function chipStatoRimb(r) {
+  if (r.stato === 'da approvare') return chip('Aspetta l\'approvazione', 'warn', 'orologio');
+  if (r.stato === 'da pagare') return chip('Approvato: da pagare', 'ok', 'check');
+  if (r.stato === 'pagato') return chip('Pagato il ' + formattaData(r.pagatoIl, 'corta') + ' (' + r.metodo.toLowerCase() + ')', 'ok', 'check');
+  return chip('Rifiutato', 'nd', 'croce');
+}
+SCH.rimborsi = function () {
+  mostraCod('CAS-4 · 21a'); Kit.titolo(Kit.ruolo === 'volontario' ? 'I miei rimborsi' : 'Rimborsi');
+  var vol = Kit.ruolo === 'volontario';
+  if (S.tabRimb === null) S.tabRimb = (Kit.ruolo === 'cassiere') ? 'da pagare' : 'da approvare';
+  var elementi = [];
+  if (vol) {
+    elementi.push(h('button', { class: 'btn btn-primario btn-blocco mb', type: 'button', onclick: richiestaRimborso }, ico('piu'), 'Chiedi un rimborso'));
+    var mie = rimborsiVisibili();
+    elementi.push(h('div', { class: 'lista' }, mie.length ? mie.slice().reverse().map(rigaRimb) : riga({ icona: 'soldi', titolo: 'Non hai ancora chiesto rimborsi', sotto: 'Tocca "Chiedi un rimborso" per cominciare.' })));
+  } else {
+    var tab = h('div', { class: 'schede', role: 'tablist' }, STATI_RIMB.map(function (s) {
+      return h('button', { type: 'button', role: 'tab', class: S.tabRimb === s[0] ? 'on' : '', onclick: function () { S.tabRimb = s[0]; rinfresca(); } },
+        s[1], h('span', { class: 'n' }, '(' + rimborsiVisibili(s[0]).length + ')'));
+    }));
+    var els = rimborsiVisibili(S.tabRimb);
+    var vuoto = { 'da approvare': 'Niente da approvare: tutte le richieste sono state guardate.', 'da pagare': 'Niente da pagare.', pagato: 'Ancora nessun rimborso pagato.', rifiutato: 'Nessun rimborso rifiutato.' }[S.tabRimb];
+    elementi.push(tab, h('div', { class: 'lista' }, els.length ? els.map(rigaRimb) : riga({ icona: 'check', titolo: vuoto })));
+    if (Kit.ruolo === 'responsabile') elementi.push(h('div', { class: 'sec mt' }, 'Vedi solo i rimborsi dell\'area ' + AREA_RESP + '.'));
+  }
+  elementi.push(prov('chi approva i rimborsi (il responsabile dell\'area o sempre il Responsabile di sede) e se si paga solo in contanti o anche con bonifico'));
+  Kit.render(elementi);
+};
+function rigaRimb(r) {
+  return riga({ icona: 'soldi', titolo: r.cosa, sotto: (Kit.ruolo === 'volontario' ? '' : P.nome(r.persona) + ' · ') + E(r.importo) + ' · ' + formattaData(r.data, 'corta') + ' · area ' + r.area,
+    fine: chipStatoRimb(r), al: function () { dettaglioRimb(r); } });
+}
+function dettaglioRimb(r) {
+  var prec = _codCorrente, azioni = [], corpo = [];
+  corpo.push(h('div', { class: 'mov-grande' }, E(r.importo)), h('div', { class: 'forte' }, r.cosa),
+    h('dl', { class: 'dl mt' }, dlr('Chi ha speso', P.nome(r.persona)), dlr('Data richiesta', formattaData(r.data)), dlr('Area', r.area),
+      dlr('Stato', r.stato.charAt(0).toUpperCase() + r.stato.slice(1)), r.approvatoDa ? dlr('Approvato da', r.approvatoDa) : null,
+      r.stato === 'pagato' ? dlr('Pagato', formattaData(r.pagatoIl) + ' · ' + r.metodo) : null,
+      r.stato === 'rifiutato' ? dlr('Motivo del rifiuto', r.motivo) : null),
+    r.stato === 'da approvare' && Kit.ruolo !== 'volontario' ? h('div', { class: 'sec mt' }, 'Si può approvare anche da Sede e direzione (SED): lo stato resta qui, in Cassa.') : null,
+    h('div', { class: 'sez-tit' }, 'Foto dello scontrino'), r.foto ? ricevutaFinta() : h('div', { class: 'sec' }, 'Nessuna foto' + (r.importo <= SOGLIA_FOTO ? ' (sotto ' + SOGLIA_FOTO + ' € non serve)' : ' allegata')));
+  var puoApprovare = (Kit.ruolo === 'supervisore') || (Kit.ruolo === 'responsabile' && r.area === AREA_RESP);
+  if (CASV.id === 'V2' && r.stato === 'da approvare' && (puoApprovare || Kit.ruolo === 'cassiere')) {
+    var d = datiBusta(r.area);
+    corpo.push(h('div', { class: 'card ' + (d.saldo - r.importo < 0 ? 'card-avviso' : 'card-verde') + ' mt' }, h('b', null, 'Busta ' + r.area + ': restano ' + E(d.saldo)),
+      h('div', null, 'Dopo questo rimborso resterebbero ' + E(d.saldo - r.importo) + (d.saldo - r.importo < 0 ? ' (la busta andrebbe sotto zero).' : '.'))));
+  }
+  if (r.stato === 'da approvare') {
+    if (puoApprovare) {
+      azioni.push(h('button', { class: 'btn btn-primario', type: 'button', onclick: function () {
+        r.stato = 'da pagare'; r.approvatoDa = (Kit.ruolo === 'supervisore' ? 'Marco Bellini' : 'Davide Fumagalli');
+        toast('Approvato (' + E(r.importo) + '). Ora è in "Da pagare" per il Cassiere.', 'ok'); chiudiSheet(); aggiornaNav(); rinfresca();
+      } }, ico('check'), 'Approva'));
+      azioni.push(h('button', { class: 'btn', type: 'button', onclick: function () { rifiutaRimb(r); } }, ico('croce'), 'Rifiuta'));
+    } else corpo.push(h('div', { class: 'sec mt' }, Kit.ruolo === 'volontario' ? 'Il responsabile dell\'area lo guarderà: ti avvisiamo quando decide.' : 'Aspetta l\'approvazione del responsabile dell\'area ' + r.area + '.'));
+  }
+  if (r.stato === 'da pagare') {
+    if (eCassiere()) azioni.push(h('button', { class: 'btn btn-primario', type: 'button', onclick: function () { pagaRimb(r); } }, ico('soldi'), 'Segna pagato'));
+    else corpo.push(h('div', { class: 'sec mt' }, Kit.ruolo === 'volontario' ? 'Approvato: il Cassiere ti pagherà.' : 'Approvato: ora tocca al Cassiere pagare.'));
+  }
+  apriSheet({ titolo: 'Rimborso ' + r.id, corpo: corpo, azioni: azioni, alChiudi: function () { mostraCod(prec); } });
+  mostraCod('CAS-4 · 21a');
+}
+function rifiutaRimb(r) {
+  var mot = campo({ etichetta: 'Motivo del rifiuto', tipo: 'area', obbligatorio: true, segnaposto: 'Per esempio: manca lo scontrino' });
+  modale({ titolo: 'Rifiuta il rimborso', corpo: [h('p', null, 'Il volontario leggerà il motivo, quindi scrivilo in modo chiaro.'), mot],
+    bottoni: [{ testo: 'Conferma il rifiuto', classe: 'btn-allarme', al: function () {
+      if (!mot.valida()) { mot.errore('Scrivi il motivo del rifiuto, per esempio "manca lo scontrino": il volontario lo leggerà.'); return false; }
+      r.stato = 'rifiutato'; r.motivo = mot.valore(); toast('Rifiutato. Il volontario vedrà il motivo.', 'ok'); chiudiSheet(); aggiornaNav(); rinfresca();
+    } }, { testo: 'Annulla' }] });
+}
+function pagaRimb(r) {
+  var met = campo({ etichetta: 'Come lo paghi?', tipo: 'select', obbligatorio: true, opzioni: ['Contanti', 'Bonifico'], valore: 'Contanti' });
+  modale({ titolo: 'Segna come pagato', corpo: [h('p', null, E(r.importo) + ' a ' + P.nome(r.persona) + ' per "' + r.cosa + '".'), met, prov('si paga sempre in contanti o anche con bonifico')],
+    bottoni: [{ testo: 'Conferma pagamento', classe: 'btn-primario', al: function () {
+      if (!met.valida()) return false;
+      if (met.valore() === 'Contanti' && r.importo > saldoConto('cassa')) { met.errore('In cassa ci sono solo ' + E(saldoConto('cassa')) + ': scegli "Bonifico" oppure metti prima dei contanti in cassa.'); return false; }
+      var m = registra({ tipo: 'U', importo: r.importo, categoria: 'Rimborsi', busta: r.area, metodo: met.valore(), descrizione: 'Rimborso a ' + P.nome(r.persona) + ' - ' + r.cosa, ricevuta: r.foto ? 'ok' : (r.importo > SOGLIA_FOTO ? 'manca' : 'non serve') });
+      r.stato = 'pagato'; r.metodo = met.valore(); r.pagatoIl = OGGI_ISO; r.mov = m.id;
+      toast('Pagato: ' + E(r.importo) + ' a ' + P.nome(r.persona) + '. Scritto nel registro (' + m.id + ').', 'ok'); chiudiSheet(); aggiornaNav(); rinfresca();
+    } }, { testo: 'Annulla' }] });
+}
+// CAS-4a: richiesta di rimborso in 3 passi (cosa, quanto, foto)
+var RQ = null;
+function richiestaRimborso() { RQ = { passo: 1, cosa: '', area: 'Autoparco', v: '', foto: false }; mostra(passoRQ); }
+function passoRQ() {
+  mostraCod('CAS-4a · 21a'); Kit.titolo('Chiedi un rimborso');
+  if (RQ.passo === 1) {
+    var cosa = campo({ etichetta: 'Che cosa hai pagato?', tipo: 'testo', obbligatorio: true, valore: RQ.cosa, segnaposto: 'Per esempio: lavaggio ambulanza' });
+    var area = campo({ etichetta: 'Per quale area?', tipo: 'select', obbligatorio: true, opzioni: ['Autoparco', 'Eventi', 'Magazzino', 'Sede'], valore: RQ.area, aiuto: 'Il responsabile di quest\'area deciderà se approvare.' });
+    Kit.render(h('div', { class: 'wiz' }, intestaPasso(1, 3, 'Che cosa hai pagato?'), h('div', { class: 'card' }, cosa, area),
+      h('div', { class: 'gruppo-btn' },
+        h('button', { class: 'btn btn-primario', type: 'button', onclick: function () { if (!validaTutti([cosa, area])) return; RQ.cosa = cosa.valore(); RQ.area = area.valore(); RQ.passo = 2; passoRQ(); } }, 'Avanti'),
+        h('button', { class: 'btn', type: 'button', onclick: function () { mostra(SCH.rimborsi); } }, 'Annulla'))));
+  } else if (RQ.passo === 2) {
+    var err = h('div', { role: 'alert', style: 'color:var(--rosso-testo);font-weight:700;margin-bottom:8px' });
+    Kit.render(h('div', { class: 'wiz' }, intestaPasso(2, 3, 'Quanto hai speso?'), h('div', { class: 'sec mb' }, RQ.cosa), tastierino(RQ, function () { err.textContent = ''; }), err,
+      h('div', { class: 'gruppo-btn' },
+        h('button', { class: 'btn btn-primario', type: 'button', onclick: function () {
+          if (num(RQ.v) <= 0) { err.textContent = 'Manca l\'importo: tocca i numeri qui sopra, per esempio 1 2 , 4 0 per 12,40 euro.'; return; }
+          RQ.passo = 3; passoRQ(); } }, 'Avanti'),
+        h('button', { class: 'btn', type: 'button', onclick: function () { RQ.passo = 1; passoRQ(); } }, 'Indietro'))));
+  } else {
+    var imp = num(RQ.v), avv = h('div', null);
+    var agg = function () { svuota(avv); if (!RQ.foto && imp > SOGLIA_FOTO) avv.appendChild(h('div', { class: 'card card-avviso' }, h('b', null, 'Manca la foto dello scontrino.'), h('div', null, 'Sopra ' + SOGLIA_FOTO + ' € il responsabile la chiede. Puoi inviare lo stesso, ma meglio aggiungerla.'))); };
+    agg();
+    Kit.render(h('div', { class: 'wiz' }, intestaPasso(3, 3, 'Foto dello scontrino'),
+      h('div', { class: 'card' }, h('div', { class: 'forte' }, RQ.cosa), h('div', null, E(imp) + ' · area ' + RQ.area)),
+      fotoBox(RQ, agg), avv,
+      h('div', { class: 'gruppo-btn' },
+        h('button', { class: 'btn btn-primario', type: 'button', onclick: function () {
+          var r = { id: 'RB' + (S.prossimoRb++), persona: IO, cosa: RQ.cosa, area: RQ.area, importo: R2(imp), data: OGGI_ISO, stato: 'da approvare', foto: RQ.foto };
+          S.rimborsi.push(r);
+          toast('Richiesta inviata: ' + E(r.importo) + '. Il responsabile dell\'area la vedrà in "Da approvare".', 'ok', 4500);
+          mostra(SCH.rimborsi);
+        } }, ico('check'), 'Invia la richiesta'),
+        h('button', { class: 'btn', type: 'button', onclick: function () { RQ.passo = 2; passoRQ(); } }, 'Indietro'))));
+  }
+}
+
+/* ---------- PRONTO PER LA FATTURA (CAS-7) ---------- */
+var TARIFFE = 'forfait 90,00 € · gettone 45,00 € · comitato 0,70 € al km · manifestazione 25,00 € all\'ora';
+function oreRapp(r) { var d = minutiDa(r.oraFine) - minutiDa(r.oraInizio); return R2(d / 60); }
+function importoRapp(r) {
+  var t = r.tipoServizio;
+  if (t === '118 forfait') return 90;
+  if (t === '118 gettone') return 45;
+  if (t === 'Comitato') return R2(r.kmArrivo - r.kmPartenza) * 0.7;
+  if (t === 'Manifestazione') return R2(oreRapp(r) * 25);
+  return 0;
+}
+function datiFattura() {
+  var clienti = {}, attesa = [];
+  P.rapportini.forEach(function (r) {
+    if (r.tipoServizio === 'Non fatturabile') return;
+    if (!r.prontoFattura) { attesa.push(r); return; }          // l'ufficio non ha ancora messo il segno in USC-5 · 46a
+    var k = r.convenzione;
+    clienti[k] = clienti[k] || { nome: k, righe: [], tot: 0 };
+    var imp = R2(importoRapp(r));
+    clienti[k].righe.push({ r: r, importo: imp }); clienti[k].tot = R2(clienti[k].tot + imp);
+  });
+  return { clienti: Object.keys(clienti).map(function (k) { return clienti[k]; }), attesa: attesa };
+}
+function righeExcel(c) {
+  return c.righe.map(function (x) { return [x.r.numero, formattaData(x.r.data), c.nome, x.r.tipoServizio, x.r.kmArrivo - x.r.kmPartenza, String(oreRapp(x.r)).replace('.', ','), String(x.importo.toFixed(2)).replace('.', ',')]; });
+}
+var COL_EXCEL = ['Rapportino', 'Data', 'Cliente', 'Servizio', 'Km', 'Ore', 'Importo (euro)'];
+SCH.fattura = function () {
+  mostraCod('CAS-7 · 48a'); Kit.titolo('Pronto per la fattura');
+  var d = datiFattura(), els = [];
+  els.push(h('div', { class: 'card card-verde' }, h('b', null, 'Qui trovi i servizi pronti da fatturare, per cliente.'), h('div', null, 'La fattura vera si fa fuori dal portale: qui scarichi l\'elenco in Excel e lo porti a chi fattura.'), h('div', { class: 'sec' }, 'Il segno "pronto per la fattura" lo mette l\'ufficio in Uscite (USC-5 · 46a): qui si legge soltanto.')));
+  var tot = 0; d.clienti.forEach(function (c) { tot = R2(tot + c.tot); });
+  els.push(h('div', { class: 'riga-flex mb' }, h('b', null, pl(d.clienti.length, 'cliente', 'clienti') + ' · totale ' + E(tot)),
+    eCassiere() ? h('button', { class: 'btn btn-primario', type: 'button', onclick: function () {
+      var tutte = []; d.clienti.forEach(function (c) { righeExcel(c).forEach(function (x) { tutte.push(x); }); S.fatture[c.nome] = '14/11/2026'; });
+      esportaCSV('pronto_fattura_tutti.csv', tutte, COL_EXCEL); rinfresca();
+    } }, ico('download'), 'Scarica un solo Excel con tutti') : null));
+  d.clienti.forEach(function (c) {
+    var lista = h('div', { class: 'lista nascosto' }, c.righe.map(function (x) {
+      return riga({ icona: 'documento', titolo: 'Rapportino ' + x.r.numero + ' · ' + formattaData(x.r.data, 'corta'), sotto: x.r.tipoServizio + ' · ' + (x.r.kmArrivo - x.r.kmPartenza) + ' km · ' + String(oreRapp(x.r)).replace('.', ',') + ' ore', fine: h('b', null, E(x.importo)) });
+    }));
+    els.push(h('div', { class: 'card' }, h('div', { class: 'riga-flex' }, h('h2', { class: 'spazio' }, c.nome), S.fatture[c.nome] ? chip('Scaricato il ' + S.fatture[c.nome], 'ok', 'check') : chip('Da scaricare', 'warn', 'download')),
+      h('div', { class: 'mb' }, pl(c.righe.length, 'servizio', 'servizi') + ' · totale ' + E(c.tot)),
+      h('div', { class: 'gruppo-btn mb' },
+        h('button', { class: 'btn', type: 'button', onclick: function () { lista.classList.toggle('nascosto'); } }, 'Vedi i servizi'),
+        eCassiere() ? h('button', { class: 'btn btn-primario', type: 'button', onclick: function () {
+          esportaCSV('pronto_fattura_' + c.nome.replace(/[^A-Za-z0-9]+/g, '_') + '.csv', righeExcel(c), COL_EXCEL); S.fatture[c.nome] = '14/11/2026'; rinfresca();
+        } }, ico('download'), S.fatture[c.nome] ? 'Scarica di nuovo Excel' : 'Scarica Excel') : null),
+      lista));
+  });
+  if (d.attesa.length) els.push(h('div', { class: 'card card-avviso' }, h('b', null, d.attesa.length === 1 ? '1 servizio non è ancora pronto' : d.attesa.length + ' servizi non sono ancora pronti'),
+    h('div', null, 'L\'ufficio deve ancora ' + (d.attesa.length === 1 ? 'segnarlo' : 'segnarli') + ' come "pronti per la fattura" (in Uscite, USC-5 · 46a): ' + d.attesa.map(function (r) { return r.numero; }).join(', ') + '.'),
+    h('div', { class: 'mt' }, linkApp('Apri il foglio uscite', 'USC', 'USC-5 · 46a'))));
+  if (!eCassiere()) els.push(h('div', { class: 'sec' }, 'Sola lettura: solo il Cassiere scarica l\'Excel.'));
+  els.push(prov('tariffe per tipo di servizio (' + TARIFFE + ') e un solo formato Excel per tutti i clienti'));
+  Kit.render(els);
+};
+
+/* ---------- CARBURANTE (CAS-8) ---------- */
+SCH.carburante = function () {
+  mostraCod('CAS-8 · 47a'); Kit.titolo('Scheda carburante');
+  var righe = S.movimenti.filter(function (m) { return m.categoria === 'Carburante'; }).sort(function (a, b) { return a.data < b.data ? 1 : -1; });
+  var litri = 0, euroTot = 0; righe.forEach(function (m) { if (m.carb) litri += m.carb.litri; euroTot += m.importo; });
+  var els = [h('div', { class: 'card card-verde' }, h('b', null, 'La scheda di carta resta.'), h('div', null, 'Qui vedi i rifornimenti scritti da Uscite e spunti "Ricevuta ok". Solo per quelli inseriti a mano abbini litri e numero della scheda.')),
+    h('div', { class: 'saldi' }, h('div', { class: 'saldo-box' }, h('div', { class: 'sec' }, 'Spesa carburante'), h('div', { class: 'saldo-num' }, E(euroTot))),
+      h('div', { class: 'saldo-box' }, h('div', { class: 'sec' }, 'Litri abbinati'), h('div', { class: 'saldo-num' }, String(R2(litri)).replace('.', ',') + ' l'))),
+    h('div', { class: 'lista' }, righe.map(function (m) {
+      var c = m.carb;
+      return h('div', { class: 'riga', style: 'align-items:flex-start;flex-wrap:wrap' }, h('span', { class: 'cerchio' }, ico('benzina')),
+        h('div', { class: 'corpo' }, h('div', { class: 't' }, (c ? c.mezzo : 'Mezzo da indicare') + ' · ' + E(m.importo)), h('div', { class: 's' }, formattaData(m.data, 'corta') + ' · ' + m.metodo),
+          h('div', { class: 's' }, c ? String(c.litri).replace('.', ',') + ' litri · ' + E(m.importo / c.litri) + ' al litro · scheda ' + (c.scheda || 'da abbinare') : 'Litri e scheda da abbinare'),
+          c && c.daUsc ? h('div', { class: 'mt' }, chip('Scritto da Uscite · rapportino ' + numeroRapp(c.daUsc), 'ok', 'documento')) : h('div', { class: 'mt' }, chip('Inserito a mano', 'nd', 'modifica')),
+          c && !c.scheda ? h('div', { class: 'mt' }, chip('Manca il numero della scheda', 'warn', 'allarme')) : null),
+        eCassiere() ? h('div', { class: 'gruppo-btn', style: 'width:100%;margin-top:8px' },
+          h('button', { class: 'btn' + (c && c.ok ? ' btn-primario' : ''), type: 'button', onclick: function () {
+            if (!c) { abbina(m); return; } c.ok = !c.ok; m.storia.push(c.ok ? 'Ricevuta carburante spuntata ok' : 'Spunta tolta'); toast(c.ok ? 'Ricevuta segnata ok.' : 'Spunta tolta.', 'ok'); rinfresca();
+          } }, ico('check'), 'Ricevuta ok'),
+          (c && c.daUsc) ? null : h('button', { class: 'btn', type: 'button', onclick: function () { abbina(m); } }, ico('modifica'), 'Abbina scheda e litri')) : (c && c.ok ? chip('Ricevuta ok', 'ok', 'check') : null));
+    }))];
+  els.push(h('div', { class: 'mt' }, linkApp('Scheda mensile dei mezzi', 'AUT', 'AUT-3')), h('div', { class: 'sec mt' }, 'Il rifornimento lo scrive Uscite (USC-6 · 47a); la scheda mensile e i controlli sui km sono di Autoparco (AUT-3). Qui sono solo le spese, in sola lettura: l\'unica cosa che scrive il Cassiere è la spunta "Ricevuta ok".'));
+  Kit.render(els);
+};
+function numeroRapp(id) { for (var i = 0; i < P.rapportini.length; i++) if (P.rapportini[i].id === id) return P.rapportini[i].numero; return id; }
+function abbina(m) {
+  var c = m.carb || { mezzo: 'A1', litri: 0, scheda: '', ok: false, mano: true };
+  var mz = campo({ etichetta: 'Mezzo', tipo: 'select', obbligatorio: true, opzioni: P.mezzi.map(function (x) { return x.id; }), valore: c.mezzo });
+  var li = campo({ etichetta: 'Litri', tipo: 'numero', obbligatorio: true, min: 1, max: 200, valore: c.litri ? String(c.litri).replace('.', ',') : '', aiuto: 'Come sta scritto sulla scheda di carta, per esempio 35,2.' });
+  var sc = campo({ etichetta: 'Numero della scheda', tipo: 'testo', obbligatorio: true, valore: c.scheda, segnaposto: 'Per esempio S-1045' });
+  modale({ titolo: 'Abbina alla scheda', corpo: [h('p', null, m.descrizione + ' · ' + E(m.importo)), mz, li, sc],
+    bottoni: [{ testo: 'Salva', classe: 'btn-primario', al: function () {
+      if (!validaTutti([mz, li, sc])) return false;
+      m.carb = { mezzo: mz.valore(), litri: num(li.valore()), scheda: sc.valore(), ok: c.ok, mano: true }; m.storia.push('Abbinata alla scheda ' + sc.valore());
+      toast('Abbinato alla scheda ' + sc.valore() + '.', 'ok'); rinfresca();
+    } }, { testo: 'Annulla' }] });
+}
+
+/* ---------- AVVIO ---------- */
+function CAS_avvio() {
+  S = nuovoStato();
+  Kit.avvia({ sigla: 'CAS', titolo: 'Cassa', cod: 'CAS-1 · 20a',
+    ruoli: [{ id: 'cassiere', nome: 'Cassiere' }, { id: 'responsabile', nome: 'Responsabile di area' }, { id: 'supervisore', nome: 'Supervisore' }, { id: 'volontario', nome: 'Volontario' }],
+    ruolo: 'cassiere', alRuolo: cambiaRuolo, alRicomincia: ricomincia });
+  CASV.ultimaVoce = CASV.home;
+  navCAS(CASV.home);
+  mostra(SCH[CASV.home]);
+  sulCambioModo(function () { if (corrente && !$('.velo-modale')) rinfresca(); });
+}
+
+/* =====================================================================
+   CAS - parte comune 2: pezzi per la chiusura del mese (usati da V1 e V2)
+   ===================================================================== */
+function ctl(ok, titolo, testo, extra) {
+  return h('div', { class: 'ctl' }, h('span', { class: 'cerchio ' + (ok ? '' : 'giallo') }, ico(ok ? 'check' : 'allarme')),
+    h('div', { class: 'corpo' }, h('b', null, titolo + (ok ? ' - a posto' : ' - da sistemare')), h('div', null, testo), extra || null));
+}
+function listaRicMancanti(lista, alFatto) {
+  return h('div', null, lista.map(function (m) {
+    return h('div', { class: 'mt' }, h('div', null, m.descrizione + ' · ' + E(m.importo) + ' · ' + formattaData(m.data, 'corta')),
+      eCassiere() ? h('button', { class: 'btn', type: 'button', onclick: function () {
+        m.ricevuta = 'ok'; m.storia.push('Ricevuta aggiunta il 14/11/2026'); toast('Ricevuta aggiunta: ora quella uscita è completa.', 'ok'); alFatto();
+      } }, ico('foto'), 'Aggiungi foto') : null);
+  }));
+}
+function boxContanti(mese, alCambio) {
+  var att = contantiAttesi(mese);
+  var c = campo({ etichetta: 'Quanti contanti ci sono davvero in cassa?', tipo: 'numero', valore: inVirgola(contantiContati(mese)),
+    aiuto: 'Contali e scrivi il totale. Nel registro, a fine ' + nomeMese(mese) + ', dovrebbero esserci ' + E(att) + '.' });
+  c.input.addEventListener('change', function () { if (c.valida()) { S.contati = c.valore(); alCambio(); } });
+  return c;
+}
+function testoContanti(mese) {
+  var att = contantiAttesi(mese), con = contantiContati(mese), d = R2(con - att);
+  if (contantiOk(mese)) return 'In cassa ci sono ' + E(att) + ': il registro e i contanti corrispondono.';
+  return 'Nel registro ci sono ' + E(att) + ' ma tu hai contato ' + E(con) + ': ' + (d < 0 ? 'mancano ' : 'avanzano ') + E(Math.abs(d)) + '. Ricontrolla i contanti oppure fai una rettifica.';
+}
+function elencoMesi() {
+  var mesi = [['2026-09', 'Settembre 2026'], ['2026-10', 'Ottobre 2026'], ['2026-11', 'Novembre 2026']];
+  return h('div', { class: 'lista mb' }, mesi.map(function (m) {
+    var chiuso = S.chiusure[m[0]], inCorso = m[0] >= '2026-11';
+    return riga({ icona: chiuso ? 'lucchetto' : 'calendario', titolo: m[1], colore: m[0] === S.meseCh ? '' : 'chiaro',
+      fine: chiuso ? chip('Chiuso', 'nd', 'lucchetto') : (inCorso ? chip('In corso', 'nd') : chip('Da chiudere', 'warn', 'scadenza')),
+      al: function () { S.meseCh = m[0]; rinfresca(); } });
+  }));
+}
+function reportMese(mese) {
+  var t = totali(mese), finto = (mese === '2026-09');
+  if (finto) t = { entrate: 2310.00, uscite: 1205.40, diff: 1104.60 };
+  return h('div', { class: 'card card-verde' },
+    h('div', { class: 'riga-flex' }, ico('lucchetto'), h('h2', { style: 'margin:0' }, 'Mese chiuso e sigillato')),
+    h('div', { class: 'sec' }, S.chiusoIl[mese] ? 'Chiuso il ' + formattaData(S.chiusoIl[mese]) : ''),
+    h('dl', { class: 'dl mt' }, dlr('Entrate di ' + nomeMese(mese), E(t.entrate)), dlr('Uscite', E(t.uscite)), dlr('Differenza', E(t.diff)),
+      finto ? null : dlr('In cassa a fine mese', E(saldoConto('cassa', mese + '-31'))), finto ? null : dlr('In banca a fine mese', E(saldoConto('banca', mese + '-31')))),
+    finto ? h('div', { class: 'sec' }, '(Dati finti di prova.)') : null,
+    h('p', { class: 'mt' }, 'Se trovi un errore, apri il movimento e tocca "Fai una rettifica": si aggiunge una riga, l\'originale non si cancella.'),
+    prov('il mese chiuso si può riaprire (solo il Supervisore) oppure mai, solo rettifica'));
+}
+function confermaChiusura(mese, dopo) {
+  conferma('Dopo la chiusura i movimenti di ' + nomeMese(mese) + ' non si cambiano più e non si cancellano: si corregge solo con una riga di rettifica. Vuoi chiudere il mese?',
+    function () {
+      S.chiusure[mese] = true; S.chiusoIl[mese] = OGGI_ISO; S.quadrate = {};
+      toast('Mese di ' + nomeMese(mese) + ' chiuso. Ora si corregge solo con una rettifica.', 'ok', 4500); dopo();
+    }, { titolo: 'Chiudi il mese', si: 'Sì, chiudo il mese' });
+}
+function nonPossoChiudere(mese, elenco) {
+  modale({ titolo: 'Non posso chiudere ' + nomeMese(mese), corpo: [h('p', null, 'Prima di chiudere sistema queste cose:'), h('ul', null, elenco.map(function (x) { return h('li', null, x); }))],
+    bottoni: [{ testo: 'Ho capito', classe: 'btn-primario' }] });
+}
+function inCorsoMese(mese) {
+  var ric = ricevuteMancanti(mese);
+  return h('div', { class: 'card' }, h('h2', null, nomeMese(mese) + ' è ancora in corso'),
+    h('p', null, 'Il mese si chiude dal 1° dicembre. Intanto puoi preparare le cose.'),
+    ctl(!ric.length, 'Ricevute', ric.length ? 'Per ora ' + (ric.length === 1 ? 'manca 1 ricevuta' : 'mancano ' + ric.length + ' ricevute') + ': conviene aggiungerle subito.' : 'Tutte le uscite hanno la ricevuta.',
+      ric.length ? listaRicMancanti(ric, rinfresca) : null));
+}
+// barra orizzontale semplice per il riepilogo
+function barraOriz(valore, max, classe) {
+  return h('div', { class: 'bar-trk', 'aria-hidden': 'true' }, h('div', { class: 'bar-f ' + (classe || ''), style: 'width:' + (max > 0 ? Math.max(valore > 0 ? 2 : 0, Math.round(valore * 100 / max)) : 0) + '%' }));
+}
+function sceltaMese(corrente, alScelta) {
+  return h('div', { class: 'schede' }, [['2026-10', 'Ottobre'], ['2026-11', 'Novembre'], ['tutti', 'Tutto']].map(function (m) {
+    return h('button', { type: 'button', class: corrente === m[0] ? 'on' : '', onclick: function () { alScelta(m[0]); } }, m[1]);
+  }));
+}
+
+/* =====================================================================
+   CAS V1 - "Libro cassa": lista cronologica con saldo (come il registro di carta)
+   Schermate: CAS-1 Libro, CAS-5 Chiusura, CAS-6 Riepilogo (le altre sono nella parte comune)
+   ===================================================================== */
+CASV.id = 'V1';
+CASV.home = 'libro';
+CASV.voci = function (r) {
+  var L = { id: 'libro', icona: 'documento', etichetta: 'Libro cassa', parole: 'registro movimenti' };
+  var R = { id: 'rimborsi', icona: 'soldi', etichetta: 'Rimborsi', parole: 'rimborso spese' };
+  var RI = { id: 'riepilogo', icona: 'grafico', etichetta: 'Riepilogo', parole: 'direttivo totali numeri' };
+  var F = { id: 'fattura', icona: 'stampa', etichetta: 'Pronto per la fattura', parole: 'excel convenzioni clienti' };
+  var C = { id: 'carburante', icona: 'benzina', etichetta: 'Carburante', parole: 'scheda rifornimenti' };
+  var CH = { id: 'chiusura', icona: 'lucchetto', etichetta: 'Chiusura mese', parole: 'quadratura' };
+  if (r === 'volontario') return { gruppi: [{ nome: 'Cassa', voci: [{ id: 'rimborsi', icona: 'soldi', etichetta: 'I miei rimborsi' }] }], tab: ['rimborsi'] };
+  if (r === 'responsabile') return { gruppi: [{ nome: 'Cassa', voci: [{ id: 'libro', icona: 'documento', etichetta: 'Totali', parole: 'libro' }, R, RI] }], tab: ['libro', 'rimborsi', 'riepilogo'] };
+  return { gruppi: [{ nome: 'Registro', voci: [L, C] }, { nome: 'Rimborsi', voci: [R] }, { nome: 'Fine mese', voci: [CH, RI, F] }], tab: ['libro', 'rimborsi', 'riepilogo'] };
+};
+CASV.dopoSalva = function (m) {
+  S.mese = meseDi(m.data); S.tipo = 'tutti'; S.q = '';
+  vaiVoce('libro');
+};
+
+/* ---------- CAS-1 Libro cassa ---------- */
+SCH.libro = function () {
+  mostraCod('CAS-1 · 20a'); Kit.titolo(ruolo() === 'responsabile' ? 'Totali della cassa' : 'Libro cassa');
+  if (ruolo() === 'responsabile') { libroTotali(); return; }
+  var els = [saldiCard()];
+  if (eCassiere()) els.push(h('button', { class: 'btn btn-primario btn-blocco mb', type: 'button', onclick: function () { nuovoMov(); } }, ico('piu'), 'Movimento'));
+  var cont = h('div', null);
+  var bMese = h('div', { class: 'schede' });
+  var bTipo = h('div', { class: 'schede' });
+  function filtri() {
+    svuota(bMese); svuota(bTipo);
+    [['2026-11', 'Novembre'], ['2026-10', 'Ottobre'], ['tutti', 'Tutto']].forEach(function (m) {
+      bMese.appendChild(h('button', { type: 'button', class: S.mese === m[0] ? 'on' : '', onclick: function () { S.mese = m[0]; filtri(); lista(); } }, m[1]));
+    });
+    [['tutti', 'Tutti'], ['E', 'Entrate'], ['U', 'Uscite'], ['manca', 'Senza ricevuta']].forEach(function (t) {
+      bTipo.appendChild(h('button', { type: 'button', class: S.tipo === t[0] ? 'on' : '', onclick: function () { S.tipo = t[0]; filtri(); lista(); } }, t[1]));
+    });
+  }
+  function lista() {
+    svuota(cont);
+    var q = (S.q || '').toLowerCase();
+    var righe = conSaldo().filter(function (x) {
+      var m = x.m;
+      if (!nelMese(m, S.mese)) return false;
+      if (S.tipo === 'E' && m.tipo !== 'E') return false;
+      if (S.tipo === 'U' && m.tipo !== 'U') return false;
+      if (S.tipo === 'manca' && m.ricevuta !== 'manca') return false;
+      if (q && (m.descrizione + ' ' + m.categoria).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    }).reverse();
+    var te = 0, tu = 0; righe.forEach(function (x) { if (x.m.tipo === 'E') te += x.m.importo; else tu += x.m.importo; });
+    cont.appendChild(h('div', { class: 'sec mb' }, righe.length + (righe.length === 1 ? ' movimento' : ' movimenti') + ' · entrate ' + E(te) + ' · uscite ' + E(tu)));
+    if (!righe.length) { cont.appendChild(h('div', { class: 'card' }, 'Nessun movimento con questi filtri. Tocca "Tutti" e "Tutto" per vederli tutti.')); return; }
+    if (isTelefono()) { cont.appendChild(h('div', { class: 'mov-lista' }, righe.map(function (x) { return rigaMov(x.m, x.saldo); }))); return; }
+    cont.appendChild(h('div', { class: 'tab-scorri' }, h('table', { class: 'tab' },
+      h('thead', null, h('tr', null, h('th', null, 'Data'), h('th', null, 'Descrizione'), h('th', { class: 'num' }, 'Entrata'), h('th', { class: 'num' }, 'Uscita'), h('th', { class: 'num' }, 'Saldo'))),
+      h('tbody', null, righe.map(function (x) {
+        var m = x.m;
+        return h('tr', { class: 'cliccabile' + (S.ultimo === m.id ? ' nuovo' : ''), 'aria-label': m.descrizione, onclick: function () { dettaglioMov(m); } },
+          h('td', null, formattaData(m.data, 'corta')),
+          h('td', null, h('div', { class: 'forte' }, m.descrizione), h('div', { class: 'mov-chip' }, chip(m.categoria, 'nd'), chipRicevuta(m), m.rettifica ? chip('Rettifica', 'nd', 'modifica') : null)),
+          h('td', { class: 'num ent' }, m.tipo === 'E' ? '+ ' + E(m.importo) : ''), h('td', { class: 'num' }, m.tipo === 'U' ? '− ' + E(m.importo) : ''), h('td', { class: 'num' }, E(x.saldo)));
+      })))));
+  }
+  filtri(); lista();
+  var extra = h('div', { class: isTelefono() && !S.q && S.tipo === 'tutti' ? 'nascosto' : '' }, bTipo, ricerca({ segnaposto: 'Cerca nel libro (per esempio: carburante)', al: function (t) { S.q = t; lista(); } }));
+  els.push(bMese);
+  if (isTelefono()) els.push(h('button', { class: 'btn btn-blocco mb', type: 'button', onclick: function () { extra.classList.toggle('nascosto'); } }, ico('filtro'), 'Cerca e filtra'));
+  els.push(extra, cont);
+  els.push(h('div', { class: 'riga-flex mb' }, h('button', { class: 'btn', type: 'button', onclick: stampa }, ico('stampa'), 'Stampa il libro')));
+  Kit.render(els);
+};
+function libroTotali() {
+  var els = [saldiCard()];
+  [['2026-11', 'novembre 2026 (in corso)'], ['2026-10', 'ottobre 2026']].forEach(function (m) {
+    var t = totali(m[0]);
+    els.push(h('div', { class: 'card' }, h('h2', null, 'Totali di ' + m[1]), h('dl', { class: 'dl' }, dlr('Entrate', E(t.entrate)), dlr('Uscite', E(t.uscite)), dlr('Differenza', E(t.diff)))));
+  });
+  els.push(h('div', { class: 'card card-avviso' }, ico('lucchetto'), h('b', null, ' Solo totali'), h('div', null, 'Il dettaglio dei movimenti lo vedono il Cassiere e i Supervisori. Tu controlli i saldi e i rimborsi della tua area.')),
+    prov('i responsabili vedono solo i totali oppure anche il dettaglio dei movimenti'));
+  Kit.render(els);
+}
+
+/* ---------- CAS-6 Riepilogo per il direttivo (per categoria, barre semplici) ---------- */
+SCH.riepilogo = function () {
+  mostraCod('CAS-6 · 31a'); Kit.titolo('Riepilogo per il direttivo');
+  var mese = S.meseRiep, t = totali(mese), cat = {};
+  S.movimenti.forEach(function (m) { if (!nelMese(m, mese)) return; cat[m.categoria] = cat[m.categoria] || { e: 0, u: 0 }; if (m.tipo === 'E') cat[m.categoria].e += m.importo; else cat[m.categoria].u += m.importo; });
+  var nomi = Object.keys(cat).sort(function (a, b) { return Math.max(cat[b].e, cat[b].u) - Math.max(cat[a].e, cat[a].u); });
+  var max = 0; nomi.forEach(function (n) { max = Math.max(max, cat[n].e, cat[n].u); });
+  Kit.render([
+    sceltaMese(mese, function (m) { S.meseRiep = m; rinfresca(); }),
+    h('div', { class: 'saldi' }, h('div', { class: 'saldo-box' }, h('div', { class: 'sec' }, 'Entrate'), h('div', { class: 'saldo-num' }, E(t.entrate))),
+      h('div', { class: 'saldo-box' }, h('div', { class: 'sec' }, 'Uscite'), h('div', { class: 'saldo-num', style: 'color:var(--testo)' }, E(t.uscite)))),
+    h('div', { class: 'card' }, h('div', { class: 'riga-flex' }, h('b', { class: 'spazio' }, 'Differenza (entrate meno uscite)'), h('b', null, E(t.diff)))),
+    h('div', { class: 'card' }, h('h2', null, 'Per categoria'), h('div', { class: 'leg mb' }, 'Barra verde = entrate · barra grigia = uscite'),
+      nomi.map(function (n) {
+        return h('div', { class: 'bar-riga' }, h('div', { class: 'riga-flex' }, h('b', null, n), h('span', { class: 'sec' }, (cat[n].e ? '+ ' + E(cat[n].e) : '') + (cat[n].e && cat[n].u ? ' · ' : '') + (cat[n].u ? '− ' + E(cat[n].u) : ''))),
+          cat[n].e ? barraOriz(cat[n].e, max, 'ent') : null, cat[n].u ? barraOriz(cat[n].u, max, 'usc') : null);
+      })),
+    h('div', { class: 'riga-flex mb' }, h('button', { class: 'btn', type: 'button', onclick: stampa }, ico('stampa'), 'Stampa')),
+    h('div', { class: 'sec' }, 'Sola lettura: sono solo i totali, senza nomi.')]);
+};
+
+/* ---------- CAS-5 Chiusura mese: lista di controlli con spunte ---------- */
+SCH.chiusura = function () {
+  mostraCod('CAS-5 · 22a'); Kit.titolo('Chiusura mese');
+  var mese = S.meseCh, els = [elencoMesi()];
+  if (S.chiusure[mese]) els.push(reportMese(mese));
+  else if (mese >= '2026-11') els.push(inCorsoMese(mese));
+  else {
+    var ric = ricevuteMancanti(mese), rb = rimborsiAperti(mese), dp = doppioni(mese), st = stranide(mese), cok = contantiOk(mese);
+    var manca = [];
+    if (ric.length) manca.push(ric.length === 1 ? '1 ricevuta mancante: tocca "Aggiungi foto" qui sotto.' : ric.length + ' ricevute mancanti: tocca "Aggiungi foto" su ognuna.');
+    if (rb.length) manca.push(rb.length === 1 ? '1 rimborso non ancora pagato: vai in Rimborsi e segna "pagato" oppure rifiuta.' : rb.length + ' rimborsi non ancora pagati: vai in Rimborsi e segna "pagato" oppure rifiuta.');
+    if (!cok) manca.push('I contanti non quadrano: ' + testoContanti(mese));
+    els.push(h('div', { class: 'card' }, h('h2', null, 'Controlli di ' + nomeMese(mese)),
+      ctl(!ric.length, 'Ricevute', ric.length ? (ric.length === 1 ? 'Manca 1 ricevuta:' : 'Mancano ' + ric.length + ' ricevute:') : 'Tutte le uscite hanno la ricevuta.', ric.length ? listaRicMancanti(ric, rinfresca) : null),
+      ctl(!rb.length, 'Rimborsi', rb.length ? pl(rb.length, 'rimborso', 'rimborsi') + ' da pagare.' : 'Tutti i rimborsi del mese sono pagati o chiusi.',
+        rb.length ? h('button', { class: 'btn', type: 'button', onclick: function () { vaiVoce('rimborsi'); } }, 'Vai ai rimborsi') : null),
+      ctl(cok, 'Contanti in cassa', testoContanti(mese), eCassiere() ? boxContanti(mese, rinfresca) : null),
+      ctl(!st.length, 'Importi molto diversi dal solito', st.length ? (st.length === 1 ? '1 movimento confermato come "alto": controllalo ancora una volta.' : st.length + ' movimenti confermati come "alti": controllali ancora una volta.') : 'Nessun importo strano.'),
+      ctl(!dp.length, 'Doppioni', dp.length ? (dp.length === 1 ? 'C\'è 1 movimento uguale a un altro nello stesso giorno: controlla che non sia scritto due volte.' : 'Ci sono ' + dp.length + ' movimenti uguali nello stesso giorno: controlla che non siano scritti due volte.') : 'Nessuna doppia registrazione.')));
+    if (manca.length) els.push(h('div', { class: 'card card-avviso' }, h('b', null, 'Per chiudere ' + nomeMese(mese) + ' manca ancora:'), h('ul', null, manca.map(function (x) { return h('li', null, x); }))));
+    else els.push(h('div', { class: 'card card-verde' }, ico('check'), h('b', null, ' Tutto a posto: puoi chiudere ' + nomeMese(mese) + '.')));
+    if (eCassiere()) els.push(h('button', { class: 'btn btn-primario btn-blocco', type: 'button', onclick: function () {
+      if (manca.length) { nonPossoChiudere(mese, manca); return; }
+      confermaChiusura(mese, rinfresca);
+    } }, ico('lucchetto'), 'Chiudi il mese'));
+    else els.push(h('div', { class: 'sec' }, 'Sola lettura: il mese lo chiude il Cassiere.'));
+  }
+  Kit.render(els);
+};
+
+/* =====================================================================
+   CAS "scelta" = V1 Libro cassa rifinita. Si carica DOPO v1.js: ridefinisce solo
+   le parti con i filtri e gli allineamenti (stessi codici schermata, nessuna voce tolta).
+   ===================================================================== */
+CASV.id = 'V1';
+
+/* gruppo di scelta (mese, tipo, stato): colonne uguali. voci = [[valore, testo, [contatore]], ...] */
+function gruppoScelta(voci, attivo, n, alScelta, ruoloAria) {
+  return h('div', { class: 'schede n' + n, role: ruoloAria || 'group' }, voci.map(function (v) {
+    return h('button', { type: 'button', role: ruoloAria === 'tablist' ? 'tab' : null, class: attivo === v[0] ? 'on' : '', 'aria-pressed': ruoloAria === 'tablist' ? null : (attivo === v[0] ? 'true' : 'false'), onclick: function () { alScelta(v[0]); } },
+      v[2] === undefined ? v[1] : h('span', { class: 'et' }, v[1], h('span', { class: 'n' }, '(' + v[2] + ')')));
+  }));
+}
+function filtro(etichetta, nodo, classe) { return h('div', { class: 'filtro' + (classe ? ' ' + classe : '') }, h('span', { class: 'filtro-et' }, etichetta), nodo); }
+
+function sceltaMese(corrente, alScelta) {
+  return h('div', { class: 'filtri' }, filtro('Mese', gruppoScelta([['2026-10', 'Ottobre'], ['2026-11', 'Novembre'], ['tutti', 'Tutto']], corrente, 3, alScelta)));
+}
+
+function rigaMov(m, saldo) {
+  var segno = m.tipo === 'E' ? '+ ' : '− ';
+  return h('button', { class: 'mov' + (S.ultimo === m.id ? ' nuovo' : ''), type: 'button', onclick: function () { dettaglioMov(m); } },
+    h('div', { class: 'mov-data' }, formattaData(m.data, 'corta')),
+    h('div', { class: 'mov-imp ' + (m.tipo === 'E' ? 'ent' : 'usc') }, segno + E(m.importo)),
+    h('div', { class: 'mov-desc' }, m.descrizione),
+    saldo !== undefined && saldo !== null ? h('div', { class: 'mov-saldo' }, 'Saldo ' + E(saldo)) : null,
+    h('div', { class: 'mov-chip' }, chip(m.categoria, 'nd'), chipRicevuta(m), m.rettifica ? chip('Rettifica', 'nd', 'modifica') : null));
+}
+
+/* ---------- CAS-1 Libro cassa ---------- */
+SCH.libro = function () {
+  mostraCod('CAS-1 · 20a'); Kit.titolo(ruolo() === 'responsabile' ? 'Totali della cassa' : 'Libro cassa');
+  if (ruolo() === 'responsabile') { libroTotali(); return; }
+  var tel = isTelefono();
+  var testa = h('div', { class: 'testa-libro' }, saldiCard(),
+    eCassiere() ? h('button', { class: 'btn btn-primario btn-blocco', type: 'button', onclick: function () { nuovoMov(); } }, ico('piu'), 'Movimento') : null);
+  var cont = h('div', null);
+  var boxMese = h('div', null), boxTipo = h('div', null);
+  var btnFiltri = null;
+  function attivi() { return (S.tipo !== 'tutti' ? 1 : 0) + (S.q ? 1 : 0); }
+  function filtri() {
+    svuota(boxMese); svuota(boxTipo);
+    boxMese.appendChild(gruppoScelta([['2026-11', 'Novembre'], ['2026-10', 'Ottobre'], ['tutti', 'Tutto']], S.mese, 3, function (v) { S.mese = v; filtri(); lista(); }));
+    boxTipo.appendChild(gruppoScelta([['tutti', 'Tutti'], ['E', 'Entrate'], ['U', 'Uscite'], ['manca', 'Senza ricevuta']], S.tipo, 4, function (v) { S.tipo = v; filtri(); lista(); }));
+    if (btnFiltri) { svuota(btnFiltri); btnFiltri.appendChild(ico('filtro')); btnFiltri.appendChild(document.createTextNode('Filtri')); if (attivi()) btnFiltri.appendChild(h('span', { class: 'badge verde' }, attivi())); btnFiltri.appendChild(ico('freccia_giu', 20)); }
+  }
+  function lista() {
+    svuota(cont);
+    var q = (S.q || '').toLowerCase();
+    var righe = conSaldo().filter(function (x) {
+      var m = x.m;
+      if (!nelMese(m, S.mese)) return false;
+      if (S.tipo === 'E' && m.tipo !== 'E') return false;
+      if (S.tipo === 'U' && m.tipo !== 'U') return false;
+      if (S.tipo === 'manca' && m.ricevuta !== 'manca') return false;
+      if (q && (m.descrizione + ' ' + m.categoria).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    }).reverse();
+    var te = 0, tu = 0; righe.forEach(function (x) { if (x.m.tipo === 'E') te += x.m.importo; else tu += x.m.importo; });
+    cont.appendChild(h('div', { class: 'sommario', 'aria-label': righe.length + (righe.length === 1 ? ' movimento' : ' movimenti') + ' · entrate ' + E(te) + ' · uscite ' + E(tu) },
+      h('div', { class: 'somm' }, h('div', { class: 'sec' }, righe.length === 1 ? 'Movimento' : 'Movimenti'), h('b', null, String(righe.length))),
+      h('div', { class: 'somm' }, h('div', { class: 'sec' }, 'Entrate'), h('b', null, E(te))),
+      h('div', { class: 'somm' }, h('div', { class: 'sec' }, 'Uscite'), h('b', null, E(tu)))));
+    if (!righe.length) { cont.appendChild(h('div', { class: 'card' }, 'Nessun movimento con questi filtri. Tocca "Tutti" e "Tutto" per vederli tutti.')); return; }
+    if (isTelefono()) { cont.appendChild(h('div', { class: 'mov-lista' }, righe.map(function (x) { return rigaMov(x.m, x.saldo); }))); return; }
+    cont.appendChild(h('div', { class: 'libro-wrap' }, h('table', { class: 'tab tab-libro' },
+      h('colgroup', null, h('col', { style: 'width:104px' }), h('col'), h('col', { style: 'width:132px' }), h('col', { style: 'width:132px' }), h('col', { style: 'width:140px' })),
+      h('thead', null, h('tr', null, h('th', null, 'Data'), h('th', null, 'Descrizione'), h('th', { class: 'num' }, 'Entrata'), h('th', { class: 'num' }, 'Uscita'), h('th', { class: 'num' }, 'Saldo'))),
+      h('tbody', null, righe.map(function (x) {
+        var m = x.m;
+        return h('tr', { class: 'cliccabile' + (S.ultimo === m.id ? ' nuovo' : ''), 'aria-label': m.descrizione, onclick: function () { dettaglioMov(m); } },
+          h('td', null, formattaData(m.data, 'corta')),
+          h('td', null, h('div', { class: 'forte' }, m.descrizione), h('div', { class: 'mov-chip' }, chip(m.categoria, 'nd'), chipRicevuta(m), m.rettifica ? chip('Rettifica', 'nd', 'modifica') : null)),
+          h('td', { class: 'num ent' }, m.tipo === 'E' ? '+ ' + E(m.importo) : ''), h('td', { class: 'num' }, m.tipo === 'U' ? '− ' + E(m.importo) : ''), h('td', { class: 'num' }, E(x.saldo)));
+      })))));
+  }
+  var cerca = ricerca({ segnaposto: 'Per esempio: carburante', al: function (t) { S.q = t; filtri(); lista(); } });
+  if (S.q) cerca.querySelector('input').value = S.q;
+  if (S.fAperti === undefined) S.fAperti = true;
+  var extra = h('div', { class: 'filtri-extra' + ((S.fAperti || attivi()) ? '' : ' chiuso') },
+    filtro('Che cosa', boxTipo), filtro('Cerca nel libro', cerca));
+  var griglia = h('div', { class: 'filtri-griglia' }, filtro('Mese', boxMese), extra);
+  var card = h('div', { class: 'filtri' }, griglia);
+  if (tel) {
+    btnFiltri = h('button', { class: 'btn btn-blocco filtri-btn', type: 'button', 'aria-expanded': (S.fAperti || attivi()) ? 'true' : 'false', onclick: function () {
+      var chiuso = extra.classList.toggle('chiuso'); S.fAperti = !chiuso; btnFiltri.setAttribute('aria-expanded', chiuso ? 'false' : 'true');
+    } });
+    // il tasto "Filtri" sta tra il mese e il resto: stessa scheda, stessa larghezza
+    griglia.insertBefore(btnFiltri, extra);
+  }
+  filtri(); lista();
+  var els = [testa, card, cont,
+    h('div', { class: 'piede' }, h('button', { class: 'btn btn-blocco', type: 'button', onclick: stampa }, ico('stampa'), 'Stampa il libro'))];
+  Kit.render(els);
+};
+
+/* ---------- CAS-4 Rimborsi: stati su griglia, etichetta di stato ben messa ---------- */
+function rigaRimb(r) {
+  var tel = isTelefono();
+  var testo = (Kit.ruolo === 'volontario' ? '' : P.nome(r.persona) + ' · ') + E(r.importo) + ' · ' + formattaData(r.data, 'corta') + ' · area ' + r.area;
+  if (tel) return riga({ icona: 'soldi', titolo: r.cosa, sotto: h('div', null, testo, h('div', { class: 'stato' }, chipStatoRimb(r))), al: function () { dettaglioRimb(r); } });
+  return riga({ icona: 'soldi', titolo: r.cosa, sotto: testo, fine: chipStatoRimb(r), al: function () { dettaglioRimb(r); } });
+}
+SCH.rimborsi = function () {
+  mostraCod('CAS-4 · 21a'); Kit.titolo(Kit.ruolo === 'volontario' ? 'I miei rimborsi' : 'Rimborsi');
+  var vol = Kit.ruolo === 'volontario';
+  if (S.tabRimb === null) S.tabRimb = (Kit.ruolo === 'cassiere') ? 'da pagare' : 'da approvare';
+  var elementi = [];
+  if (vol) {
+    elementi.push(h('button', { class: 'btn btn-primario btn-blocco mb', type: 'button', onclick: richiestaRimborso }, ico('piu'), 'Chiedi un rimborso'));
+    var mie = rimborsiVisibili();
+    elementi.push(h('div', { class: 'lista' }, mie.length ? mie.slice().reverse().map(rigaRimb) : riga({ icona: 'soldi', titolo: 'Non hai ancora chiesto rimborsi', sotto: 'Tocca "Chiedi un rimborso" per cominciare.' })));
+  } else {
+    var voci = STATI_RIMB.map(function (s) { return [s[0], s[1], rimborsiVisibili(s[0]).length]; });
+    var tab = h('div', { class: 'filtri' }, filtro('Mostra', gruppoScelta(voci, S.tabRimb, 4, function (v) { S.tabRimb = v; rinfresca(); }, 'tablist')));
+    var els = rimborsiVisibili(S.tabRimb);
+    var vuoto = { 'da approvare': 'Niente da approvare: tutte le richieste sono state guardate.', 'da pagare': 'Niente da pagare.', pagato: 'Ancora nessun rimborso pagato.', rifiutato: 'Nessun rimborso rifiutato.' }[S.tabRimb];
+    elementi.push(tab, h('div', { class: 'lista' }, els.length ? els.map(rigaRimb) : riga({ icona: 'check', titolo: vuoto })));
+    if (Kit.ruolo === 'responsabile') elementi.push(h('div', { class: 'sec mt' }, 'Vedi solo i rimborsi dell\'area ' + AREA_RESP + '.'));
+  }
+  elementi.push(prov('chi approva i rimborsi (il responsabile dell\'area o sempre il Responsabile di sede) e se si paga solo in contanti o anche con bonifico'));
+  Kit.render(elementi);
+};
+
+/* ---------- CAS-5 elenco dei mesi: sul telefono l'etichetta sta sotto il nome del mese ---------- */
+function elencoMesi() {
+  var mesi = [['2026-09', 'Settembre 2026'], ['2026-10', 'Ottobre 2026'], ['2026-11', 'Novembre 2026']];
+  var tel = isTelefono();
+  return h('div', { class: 'lista mb' }, mesi.map(function (m) {
+    var chiuso = S.chiusure[m[0]], inCorso = m[0] >= '2026-11';
+    var et = chiuso ? chip('Chiuso', 'nd', 'lucchetto') : (inCorso ? chip('In corso', 'nd') : chip('Da chiudere', 'warn', 'scadenza'));
+    return riga({ icona: chiuso ? 'lucchetto' : 'calendario', titolo: m[1], colore: m[0] === S.meseCh ? '' : 'chiaro',
+      sotto: tel ? h('div', { class: 'stato' }, et) : null, fine: tel ? null : et,
+      al: function () { S.meseCh = m[0]; rinfresca(); } });
+  }));
+}
+
+CAS_avvio();
+</script>
+</body>
+</html>
