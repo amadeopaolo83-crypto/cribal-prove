@@ -5420,3 +5420,62 @@ form.f30,.form.f30{display:block!important}
 window.addEventListener('hashchange',()=>draw());
 draw();
 </script>
+
+<!-- ===== v29 + mobile (30-11-2026): rifiniture solo per telefono (max-width 700px); il layout da computer non cambia ===== -->
+<style id="mobile-v29m">
+@media (max-width:700px){
+/* testo Grande: niente zoom sul body (faceva sforare le barre fisse di 19px); si ingrandisce solo il contenuto */
+body.fs-g{zoom:1}
+body.fs-g #bar,body.fs-g #rs-nav,body.fs-g .shell{zoom:1.15}
+/* tasti da almeno 48px */
+/* l'ingranaggio resta piccolo (36px): scelta di Paolo, serve solo al Supervisore */
+html body #segnala{min-height:48px!important}
+html body summary,html body details.altre23>summary{min-height:48px!important;display:flex;align-items:center;box-sizing:border-box}
+}
+@media (max-width:700px){
+/* elenchi a righe (Miei turni, impegni, scadenze): titolo a sinistra, dato a destra, mai incollati */
+#main .card>.row{display:flex;justify-content:space-between;align-items:center;gap:4px 12px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line);min-height:48px;box-sizing:border-box}
+#main .card>.row:last-child{border-bottom:0}
+#main .card>.row>span:last-child{margin-left:auto;text-align:right}
+/* testo grande: barra in alto senza tasto a capo e ricerca a tutta larghezza */
+body.fs-g #bar .logo{flex-wrap:nowrap;align-items:center;gap:8px}
+body.fs-g #bar .logo>span{font-size:12px}
+body.fs-g .rs-ptop{flex-wrap:wrap}
+body.fs-g .rs-ptop .rs-search{flex:1 1 100%;min-width:0}
+html body #menuBtn{min-height:48px!important;height:48px!important;min-width:48px!important}
+/* tasti sempre da 48px, anche sui telefoni con schermo basso */
+body.phone .apps23 button,body.phone .apps21 button{min-height:48px!important}
+body.phone .acts23 .btn,body.phone #main .btn{min-height:48px!important}
+.acts23 .btn{height:auto;white-space:normal;line-height:1.2;padding-top:6px;padding-bottom:6px}
+.apps23 button{overflow-wrap:anywhere;font-size:14.5px;min-width:0}
+/* notte: tessera, titoli e riquadri leggibili */
+html[data-theme="dark"] .tes23{background:var(--surf);border-color:var(--line)}
+html[data-theme="dark"] .tes23 .tb,html[data-theme="dark"] .tes23 .rr{color:var(--ink)}
+html[data-theme="dark"] .h21{color:var(--muted)!important}
+}
+@media (max-width:560px){
+/* griglie a colonne automatiche: su telefono una colonna sola (con lo zoom del testo grande sforavano) */
+.grid2,.mio-g,.dtx,.areas,.pl,.ingr-b,.oggi,.kpis,.rs-tiles,.rs-chips,
+[style*="auto-fit,minmax(min(100%"],[style*="auto-fill,minmax(210px"]{grid-template-columns:minmax(0,1fr)!important}
+/* tabella turni per giorno: colonne larghe quanto serve, si scorre di lato dentro il riquadro */
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tw>table.tur29{table-layout:auto;width:auto;min-width:640px}
+.tur29 td.c{min-width:68px}
+.ar-h{flex-wrap:wrap}
+.ar-h>*{min-width:0;max-width:100%}
+select{max-width:100%}
+/* tabelle larghe: colonne leggibili (parole intere, niente lettere spezzate); si scorre di lato nel riquadro */
+.tw>table:not(.cardtbl),.tw>table.fit29{table-layout:auto!important;width:auto!important;min-width:100%}
+.tw>table:not(.cardtbl) th,.tw>table:not(.cardtbl) td{overflow-wrap:normal!important;word-break:normal!important;min-width:104px}
+.tw>table:not(.cardtbl) td.c,.tw>table:not(.cardtbl) th.c{min-width:60px}
+.tw>table:not(.cardtbl) th:first-child,.tw>table:not(.cardtbl) td:first-child{min-width:110px}
+/* etichette lunghe: vanno a capo invece di uscire dallo schermo */
+.chip,label.chip,span.chip{white-space:normal!important;max-width:100%;box-sizing:border-box;height:auto!important;line-height:1.25;overflow-wrap:break-word}
+table.cardtbl td{flex-wrap:wrap;justify-content:flex-end}
+table.cardtbl td::before{flex:0 0 38%;margin-right:auto}
+table.cardtbl td .chip{white-space:nowrap!important}
+td select,td input:not([type=checkbox]):not([type=radio]),td textarea{max-width:100%;min-width:0!important}
+td label>select,td label>span{max-width:100%}
+}
+</style>
+<div id="verLabel" style="text-align:center;font:600 12px/1.3 system-ui,Arial,sans-serif;color:var(--muted,#667);padding:14px 8px 96px;opacity:.9">v29 + mobile · 30/11/2026</div>
