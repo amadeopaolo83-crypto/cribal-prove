@@ -5406,6 +5406,17 @@ form.f30,.form.f30{display:block!important}
   try{if(S.fs==='x'){S.fs='g';applyLook()}}catch(e){}
 })();
 
+/* ===== Magazzino: il tasto apre l'app MAG (MAG_scelta.html) invece del prototipo esterno.
+   Il vecchio link resta nel codice sopra (MAG_OLD_URL); qui si sostituisce solo nel risultato. ===== */
+(function(){
+  const MAG_OLD_URL='https://claude.ai/artifact/7pF2VXtfyjAAPXBr3N7vAP';
+  const MAG_APP_URL='MAG_scelta.html';
+  const OLD_BTN='<a class="btn" href="'+MAG_OLD_URL+'" target="_blank" rel="noopener">Apri il prototipo completo</a>';
+  const NEW_BTN='<a class="btn pri" href="'+MAG_APP_URL+'" style="min-height:52px;font-size:17px;padding:12px 20px;display:inline-flex;align-items:center;justify-content:center">Apri l’app Magazzino</a>';
+  const _vMagApp=VIEWS.mag;
+  VIEWS.mag=function(){const h=_vMagApp.apply(this,arguments);return typeof h==='string'?h.split(OLD_BTN).join(NEW_BTN):h};
+})();
+
 window.addEventListener('hashchange',()=>draw());
 draw();
 </script>
