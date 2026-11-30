@@ -5710,4 +5710,29 @@ function altro(){const b=$('rs-pb');if(!b)return;const a=b.querySelector('[data-
 const _d4=draw;draw=function(){const r=_d4.apply(this,arguments);try{if(innerWidth<=820){cl30();mark();altro()}}catch(e){console.error(e)}return r};
 })();
 </script>
-<div id="verLabel" style="text-align:center;font:600 12px/1.3 system-ui,Arial,sans-serif;color:var(--muted,#667);padding:14px 8px 96px;opacity:.9">v29 + mobile 4 · 30/11/2026</div>
+<!-- ===== v29 + mobile 5 (30-11-2026): gruppi di tasti/schede uguali e allineati (es. Pianificazione: Turni 118/fissi, Giorno/Settimana/Mese); solo telefono ===== -->
+<style id="mobile-v29m5">
+@media (max-width:700px){
+html body #main .chips.grp30.grp30{display:grid!important;gap:8px;width:100%;box-sizing:border-box;margin-left:0;margin-right:0;grid-template-columns:repeat(var(--n30,2),minmax(0,1fr))}
+html body #main .chips.grp30>span:empty{display:none}
+html body #main .chips.grp30>button,html body #main .chips.grp30>.btn{width:100%;min-width:0;min-height:48px;height:auto;box-sizing:border-box;margin:0;padding:6px 8px;white-space:normal;line-height:1.15;display:flex;align-items:center;justify-content:center;text-align:center}
+html body #main .chips.grp30.row2>button:nth-of-type(-n+2){grid-column:span 3}
+html body #main .chips.grp30.row2>button:nth-of-type(n+3){grid-column:span 2}
+html body #main .chips.grp30.row2{--n30:6}
+}
+</style>
+<script>
+(function(){
+function grp(){
+  document.querySelectorAll('#main .chips').forEach(function(c){
+    if(c.classList.contains('pkh30'))return;
+    const k=[...c.children].filter(function(e){return !(e.tagName==='SPAN'&&!e.textContent.trim())});
+    if(k.length<2||!k.every(function(e){return e.tagName==='BUTTON'}))return;
+    if(c.querySelector('button[onclick^="SRPa.pl"]')&&k.length===5){c.classList.add('grp30','row2');return}
+    if(k.length<=4){c.classList.add('grp30');c.style.setProperty('--n30',k.length)}
+    else{c.classList.add('grp30');c.style.setProperty('--n30',2)}
+  })}
+const _d5=draw;draw=function(){const r=_d5.apply(this,arguments);try{if(innerWidth<=820)grp()}catch(e){console.error(e)}return r};
+})();
+</script>
+<div id="verLabel" style="text-align:center;font:600 12px/1.3 system-ui,Arial,sans-serif;color:var(--muted,#667);padding:14px 8px 96px;opacity:.9">v29 + mobile 5 · 30/11/2026</div>
