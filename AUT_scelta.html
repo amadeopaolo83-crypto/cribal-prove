@@ -684,6 +684,14 @@ a { text-decoration: underline; }
 .campo input:focus, .campo select:focus, .campo textarea:focus { border-color: var(--v); outline: 3px solid var(--v); outline-offset: 1px; }
 /* movimento ridotto */
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+/* ===== Solo telefono: fascia "DATI DI PROVA" su due righe (niente testi sovrapposti, menu leggibile) ===== */
+@media (max-width: 699px) {
+  .prova { flex-wrap: wrap; justify-content: center; white-space: normal; row-gap: 4px; padding: 4px 8px; }
+  .prova .prova-ext { flex: 1 1 100%; flex-wrap: wrap; justify-content: center; gap: 4px 6px; }
+  .prova-et { flex: none; }
+  .prova-sel { flex: 1 1 150px; max-width: none; min-width: 0; text-overflow: ellipsis; }
+  .prova-btn { min-width: 96px; }
+}
 </style>
 </head>
 <body>
