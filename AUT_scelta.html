@@ -1,0 +1,2722 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autoparco - Il semaforo dei mezzi con Agenda</title>
+<style>
+/* ===================================================================
+   kit.css  -  Stile condiviso delle app C.R.I. Bal
+   Telefono (< 900px): barra in basso. PC (>= 900px): barra laterale.
+   Compatibile Chrome 87: si usano solo flex, grid, gap e var().
+   =================================================================== */
+
+/* ---------- 1. Colori e misure (variabili) ---------- */
+:root {
+  --v: #0B6E4F;            /* verde guida */
+  --v-scuro: #0B6E4F;
+  --v-chiaro: #E3F1EA;
+  --rosso: #B3131B;        /* SOLO allarmi e numero avvisi */
+  --rosso-chiaro: #FBE3E4;
+  --rosso-testo: #B3131B;
+  --giallo: #8F5208;
+  --giallo-chiaro: #FBEBD0;
+  --giallo-testo: #8F5208; /* giallo scurito per il testo (più leggibile) */
+  --testo: #1F2A26;
+  --sec: #5B6560;
+  --sfondo: #F4F6F4;
+  --bianco: #FFFFFF;
+  --bordo: #D9DED9;
+  --campo-bordo: #7F8984;
+  --ombra: 0 1px 3px rgba(20, 40, 30, .14), 0 2px 8px rgba(20, 40, 30, .06);
+  --raggio: 12px;
+  --tab-h: 64px;
+  --testa-h: 56px;
+  --lat-w: 248px;
+  --sheet-w: 440px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+/* ---------- 2. Base ---------- */
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--sfondo); color: var(--testo);
+  font-family: var(--font); font-size: 17px; line-height: 1.4;
+}
+img, svg { max-width: 100%; }
+h1, h2, h3 { margin: 0 0 8px; line-height: 1.2; }
+h1 { font-size: 28px; }
+h2 { font-size: 20px; }
+h3 { font-size: 17px; }
+p { margin: 0 0 10px; }
+button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--v-scuro); }
+.nascosto { display: none !important; }
+.solo-stampa { display: none; }
+.sec { color: var(--sec); }
+.forte { font-weight: 700; }
+.piccolo { font-size: 17px; }
+.centro { text-align: center; }
+.mt { margin-top: 12px; }
+.mb { margin-bottom: 12px; }
+.riga-flex { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.spazio { flex: 1; }
+
+/* focus ben visibile per tastiera */
+:focus-visible { outline: 3px solid var(--testo); outline-offset: 2px; }
+
+/* ---------- 3. Contenitore adattivo ---------- */
+.bal-app { min-height: 100vh; display: block; }
+.bal-app .col { min-width: 0; }
+.bal-app .main {
+  padding: 14px 14px calc(var(--tab-h) + 84px);
+  min-width: 0; overflow-wrap: break-word; word-wrap: break-word;
+}
+.bal-app .sidebar { display: none; }
+
+/* testa: fascia prova + intestazione, ferme in alto */
+.testa { position: sticky; top: 0; z-index: 20; }
+.prova {
+  background: var(--giallo-chiaro); color: var(--giallo-testo);
+  border-bottom: 1px solid #D9DED9; text-align: center;
+  font-size: 14px; font-weight: 700; letter-spacing: 1.5px; line-height: 18px; height: 18px;
+}
+.top {
+  height: var(--testa-h); background: var(--v); color: #fff;
+  display: flex; align-items: center; gap: 8px; padding: 0 8px 0 12px;
+}
+.top .indietro {
+  width: 48px; height: 48px; flex: none; border: 0; border-radius: 12px;
+  background: rgba(255, 255, 255, .16); color: #fff;
+  display: inline-flex; align-items: center; justify-content: center; margin-left: -4px;
+}
+.top .marchio { display: flex; flex-direction: column; line-height: 1.05; flex: none; }
+.top .marchio b { font-size: 17px; }
+.top .sigla {
+  display: inline-block; background: #fff; color: var(--v-scuro); font-weight: 700;
+  font-size: 14px; border-radius: 6px; padding: 2px 7px; flex: none; letter-spacing: .5px;
+}
+.top .tit { font-size: 17px; font-weight: 700; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top .az { display: flex; gap: 6px; flex: none; }
+.top .az .btn { min-height: 44px; padding: 0 12px; background: transparent; color: #fff; border-color: rgba(255, 255, 255, .6); }
+
+/* ---------- 4. Barra inferiore (telefono) ---------- */
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; height: var(--tab-h); z-index: 30;
+  display: flex; background: var(--bianco); border-top: 1px solid var(--bordo);
+  box-shadow: 0 -2px 8px rgba(20, 40, 30, .08);
+}
+.tabbar button {
+  flex: 1 1 0; min-width: 0; border: 0; background: transparent; padding: 6px 2px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  color: var(--sec); font-size: 14px; font-weight: 700; position: relative;
+}
+.tabbar button .ico { --is: 26px; }
+.tabbar button.attiva { color: var(--v-scuro); }
+.tabbar button.attiva::before {
+  content: ""; position: absolute; top: 0; left: 18%; right: 18%; height: 4px; background: var(--v); border-radius: 0 0 4px 4px;
+}
+.tabbar .badge { position: absolute; top: 4px; left: 52%; }
+
+/* ---------- 5. Barra laterale (PC) ---------- */
+.sidebar { background: var(--bianco); border-right: 1px solid var(--bordo); padding: 14px 12px; }
+.sidebar .marchio { display: flex; align-items: center; gap: 8px; padding: 4px 6px 12px; }
+.sidebar .marchio b { font-size: 20px; color: var(--v-scuro); }
+.sidebar .marchio .sigla { background: var(--v); color: #fff; font-weight: 700; font-size: 14px; border-radius: 6px; padding: 2px 7px; }
+.sidebar .gruppo-tit { font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .8px; color: var(--sec); padding: 14px 8px 4px; }
+.sidebar .voce {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 10px;
+  border: 0; border-left: 4px solid transparent; border-radius: 8px; background: transparent;
+  text-align: left; font-size: 17px; font-weight: 700; color: var(--testo);
+}
+.sidebar .voce:hover { background: var(--sfondo); }
+.sidebar .voce.attiva { background: var(--v-chiaro); color: var(--v-scuro); border-left-color: var(--v); font-weight: 700; }
+.sidebar .voce .badge { margin-left: auto; }
+
+/* ---------- 6. Ricerca ---------- */
+.ricerca { position: relative; display: block; margin-bottom: 12px; }
+.ricerca input {
+  width: 100%; min-height: 52px; padding: 8px 14px 8px 48px; font-size: 17px;
+  border: 2px solid var(--campo-bordo); border-radius: 12px; background: #fff;
+}
+.ricerca .ico { position: absolute; left: 14px; top: 50%; margin-top: -12px; color: var(--sec); pointer-events: none; }
+.ricerca .tasto { position: absolute; right: 12px; top: 50%; margin-top: -11px; font-size: 14px; font-weight: 700; border: 1px solid var(--bordo); border-radius: 5px; padding: 0 6px; color: var(--sec); display: none; }
+
+/* ---------- 7. Card e righe ---------- */
+.card { background: var(--bianco); border-radius: var(--raggio); box-shadow: var(--ombra); padding: 14px; margin-bottom: 12px; min-width: 0; }
+.card h2, .card h3 { margin-bottom: 6px; }
+.card-verde { background: var(--v-chiaro); border-left: 6px solid var(--v); }
+.card-allarme { background: var(--rosso-chiaro); border-left: 6px solid var(--rosso); }
+.card-avviso { background: var(--giallo-chiaro); border-left: 6px solid var(--giallo); }
+.sez-tit { font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .8px; color: var(--sec); margin: 18px 4px 8px; }
+.lista { background: var(--bianco); border-radius: var(--raggio); box-shadow: var(--ombra); overflow: hidden; margin-bottom: 12px; }
+.riga {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 14px;
+  border: 0; border-bottom: 1px solid var(--bordo); background: transparent; text-align: left; color: inherit; text-decoration: none;
+}
+.lista .riga:last-child { border-bottom: 0; }
+button.riga:hover, a.riga:hover { background: var(--sfondo); }
+.cerchio {
+  width: 44px; height: 44px; flex: none; border-radius: 50%; background: var(--v); color: #fff;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.cerchio.chiaro { background: var(--v-chiaro); color: var(--v-scuro); }
+.cerchio.rosso { background: var(--rosso); }
+.cerchio.giallo { background: var(--giallo); }
+.cerchio.grigio { background: #5B6560; }
+.riga .corpo { flex: 1; min-width: 0; }
+.riga .t { font-weight: 700; font-size: 17px; overflow-wrap: break-word; }
+.riga .s { color: var(--sec); font-size: 17px; overflow-wrap: break-word; }
+.riga .fine { flex: none; display: flex; align-items: center; gap: 6px; color: var(--sec); }
+
+.griglia { display: grid; gap: 12px; grid-template-columns: 1fr; }
+.griglia > * { min-width: 0; }
+.griglia > .card { margin-bottom: 0; }
+.kpi .num { font-size: 32px; font-weight: 700; color: var(--v-scuro); line-height: 1; }
+.kpi .num.rosso { color: var(--rosso-testo); }
+.kpi .etic { color: var(--sec); font-size: 17px; }
+
+/* ---------- 8. Pulsanti ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 0 20px; font-size: 17px; font-weight: 700; line-height: 1.1;
+  border: 2px solid var(--v); border-radius: 12px; background: #fff; color: var(--v-scuro);
+  text-decoration: none; max-width: 100%;
+}
+.btn:hover { background: var(--v-chiaro); }
+.btn-primario { background: var(--v); color: #fff; }
+.btn-primario:hover { background: var(--v-scuro); }
+.btn-ghost { background: transparent; border-color: transparent; color: var(--v-scuro); }
+.btn-allarme { background: var(--rosso); border-color: var(--rosso); color: #fff; }
+.btn-allarme:hover { background: #8E0F16; }
+.btn-blocco { display: flex; width: 100%; }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+.btn-icona { width: 48px; padding: 0; }
+.gruppo-btn { display: flex; gap: 10px; flex-wrap: wrap; }
+.gruppo-btn .btn { flex: 1 1 140px; }
+
+/* ---------- 9. Campi del modulo ---------- */
+.campo { margin-bottom: 16px; }
+.campo > label, .campo .etic { display: block; font-weight: 700; margin-bottom: 6px; }
+.campo .obbl { color: var(--sec); font-weight: 400; font-size: 17px; }
+.campo input, .campo select, .campo textarea {
+  width: 100%; min-height: 52px; padding: 10px 14px; font-size: 17px;
+  border: 2px solid var(--campo-bordo); border-radius: 12px; background: #fff; color: var(--testo);
+}
+.campo textarea { min-height: 112px; resize: vertical; }
+.campo input:focus, .campo select:focus, .campo textarea:focus { border-color: var(--v); outline: 3px solid var(--v-chiaro); }
+.campo .aiuto { color: var(--sec); font-size: 17px; margin-top: 4px; }
+.campo .err {
+  display: none; margin-top: 6px; padding: 8px 10px; border-radius: 8px; background: var(--rosso-chiaro);
+  color: var(--rosso-testo); font-weight: 700; font-size: 17px;
+}
+.campo.errore .err { display: block; }
+.campo.errore input, .campo.errore select, .campo.errore textarea { border-color: var(--rosso); }
+.campo.check label { display: flex; align-items: center; gap: 12px; min-height: 52px; font-weight: 700; margin: 0; }
+.campo.check input { width: 28px; min-height: 28px; height: 28px; flex: none; accent-color: var(--v); }
+
+/* ---------- 10. Chip, semaforo, badge ---------- */
+.chip {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px;
+  font-size: 14px; font-weight: 700; line-height: 1.3; white-space: nowrap; max-width: 100%;
+  background: #F4F6F4; color: #1F2A26; border: 1px solid #D9DED9;
+}
+.chip .ico { --is: 15px; }
+.chip.ok { background: var(--v-chiaro); color: var(--v-scuro); border-color: #D9DED9; }
+.chip.warn { background: var(--giallo-chiaro); color: var(--giallo-testo); border-color: #D9DED9; }
+.chip.err { background: var(--rosso-chiaro); color: var(--rosso-testo); border-color: #D9DED9; }
+.chip.nd { background: #F4F6F4; color: #1F2A26; }
+.sem { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+.sem i { width: 16px; height: 16px; border-radius: 50%; display: inline-block; flex: none; background: #5B6560; }
+.sem.v i { background: var(--v); }
+.sem.g i { background: var(--giallo); }
+.sem.r i { background: var(--rosso); }
+.badge {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px;
+  border-radius: 11px; background: var(--rosso); color: #fff; font-size: 14px; font-weight: 700; line-height: 1;
+}
+.badge.verde { background: var(--v); }
+
+/* ---------- 11. Tabella (su telefono diventa schede) ---------- */
+.tab-scorri { overflow-x: auto; max-width: 100%; }
+table.tab { width: 100%; border-collapse: collapse; background: var(--bianco); }
+table.tab th { text-align: left; font-size: 14px; text-transform: uppercase; letter-spacing: .6px; color: var(--sec); padding: 10px 12px; border-bottom: 2px solid var(--bordo); }
+table.tab td { padding: 10px 12px; border-bottom: 1px solid var(--bordo); vertical-align: middle; }
+table.tab tbody tr:hover { background: var(--sfondo); }
+table.tab tr.cliccabile { cursor: pointer; }
+@media (max-width: 899px) {
+  table.tab-schede, .tab-schede tbody, .tab-schede tr, .tab-schede td { display: block; width: 100%; }
+  .tab-schede thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .tab-schede tr { background: var(--bianco); border-radius: var(--raggio); box-shadow: var(--ombra); margin-bottom: 12px; padding: 6px 12px; }
+  .tab-schede td { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--bordo); padding: 8px 0; text-align: right; min-width: 0; }
+  .tab-schede td:last-child { border-bottom: 0; }
+  .tab-schede td::before { content: attr(data-label); font-weight: 700; color: var(--sec); font-size: 17px; text-align: left; flex: none; }
+}
+
+/* ---------- 12. Pannello dettaglio (.sheet) ---------- */
+.velo { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: rgba(20, 30, 25, .5); z-index: 50; opacity: 0; transition: opacity .2s; }
+.velo.aperto { opacity: 1; }
+.sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 51; max-height: 88vh; display: flex; flex-direction: column;
+  background: var(--bianco); border-radius: 12px 12px 0 0; box-shadow: 0 -4px 24px rgba(0, 0, 0, .25);
+  transform: translateY(105%); transition: transform .2s;
+}
+.sheet.aperto { transform: translateY(0); }
+.sheet-testa { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--bordo); flex: none; }
+.sheet-testa h2 { flex: 1; margin: 0; min-width: 0; overflow-wrap: break-word; }
+.sheet-corpo { padding: 14px 16px; overflow-y: auto; flex: 1; min-height: 0; overflow-wrap: break-word; }
+.sheet-azioni { padding: 10px 16px; border-top: 1px solid var(--bordo); display: flex; gap: 10px; flex-wrap: wrap; flex: none; }
+.sheet-azioni .btn { flex: 1 1 120px; }
+.dl { margin: 0 0 8px; }
+.dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--bordo); }
+.dl dt { color: var(--sec); }
+.dl dd { margin: 0; font-weight: 700; text-align: right; min-width: 0; overflow-wrap: break-word; }
+
+/* ---------- 13. Modale e toast ---------- */
+.velo-modale { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 60; background: rgba(20, 30, 25, .55); display: flex; align-items: center; justify-content: center; padding: 14px; }
+.modale { background: #fff; border-radius: 12px; width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto; padding: 20px; box-shadow: 0 8px 32px rgba(0, 0, 0, .3); }
+.modale h2 { margin-bottom: 10px; }
+.modale .bottoni { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.modale.grande { max-width: 560px; text-align: center; }
+.toast {
+  position: fixed; left: 12px; right: 12px; bottom: calc(var(--tab-h) + 66px); z-index: 70;
+  background: var(--testo); color: #fff; border-radius: 12px; padding: 14px 16px; font-weight: 700;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .3);
+}
+.toast.ok { background: var(--v-scuro); }
+.toast.err { background: var(--rosso); }
+
+/* ---------- 14. Tessera volontario e QR ---------- */
+.tessera { background: var(--v); color: #fff; border-radius: 12px; padding: 16px; box-shadow: var(--ombra); width: 100%; border: 0; text-align: left; display: block; }
+.tessera .sede { font-size: 14px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; opacity: .9; }
+.tessera .nome { font-size: 28px; font-weight: 700; margin: 6px 0; overflow-wrap: break-word; }
+.tessera .ruoli { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.tessera .ruoli span { border: 1px solid rgba(255, 255, 255, .7); border-radius: 999px; padding: 2px 10px; font-size: 14px; font-weight: 700; }
+.tessera .riga-t { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tessera .num { font-size: 17px; font-weight: 700; }
+.tessera .qr-mini { background: #fff; border-radius: 12px; padding: 4px; color: #000; width: 64px; height: 64px; flex: none; }
+.tessera .qr-mini svg { width: 100%; height: 100%; display: block; }
+.qr { display: inline-block; background: #fff; padding: 10px; border-radius: 12px; color: #000; }
+.qr > span { display: block; }
+.qr-mini > span { height: 100%; }
+.qr svg { display: block; width: 100%; max-width: 280px; height: auto; margin: 0 auto; }
+.qr .cap { font-size: 14px; font-weight: 700; letter-spacing: 1px; text-align: center; color: var(--sec); margin-top: 4px; }
+
+/* ---------- 15. Codice schermata e tasto Segnala ---------- */
+.cod {
+  position: fixed; left: 6px; bottom: calc(var(--tab-h) + 6px); z-index: 36; pointer-events: none;
+  font-size: 14px; font-weight: 700; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--sec);
+  background: rgba(255, 255, 255, .92); border: 1px dashed #7F8984; border-radius: 6px; padding: 1px 6px;
+}
+.segnala {
+  position: fixed; right: 10px; bottom: calc(var(--tab-h) + 10px); z-index: 35;
+  min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid var(--campo-bordo);
+  background: #fff; color: var(--testo); font-size: 14px; font-weight: 700;
+  display: inline-flex; align-items: center; gap: 6px; box-shadow: var(--ombra);
+}
+.segnala .ico { --is: 18px; }
+
+/* ---------- 16. Icone ---------- */
+.ico { display: inline-flex; width: var(--is, 24px); height: var(--is, 24px); flex: none; vertical-align: middle; }
+.ico svg { width: 100%; height: 100%; display: block; }
+
+/* ---------- 17. PC: da 900px in su ---------- */
+@media (min-width: 900px) {
+  body { font-size: 17px; }
+  .bal-app { display: grid; grid-template-columns: var(--lat-w) minmax(0, 1fr); align-items: start; }
+  .bal-app .sidebar { display: block; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+  .bal-app .main { padding: 22px 28px 70px; max-width: 1240px; }
+  .tabbar { display: none; }
+  .top .marchio, .top .sigla { display: none; }
+  .btn { min-height: 40px; font-size: 17px; padding: 0 16px; }
+  .btn-icona { width: 40px; padding: 0; }
+  .campo input, .campo select, .campo textarea { min-height: 44px; font-size: 17px; }
+  .ricerca input { min-height: 44px; font-size: 17px; }
+  .ricerca .tasto { display: block; }
+  .riga { min-height: 56px; }
+  .griglia.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .griglia.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .griglia.g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .cod { bottom: 6px; }
+  .segnala { bottom: 12px; right: 14px; min-height: 40px; }
+  .toast { left: auto; right: 24px; bottom: 64px; max-width: 420px; }
+  .modale .bottoni { flex-direction: row-reverse; justify-content: flex-start; }
+  .modale .bottoni .btn { min-width: 120px; }
+  /* il dettaglio diventa pannello laterale destro, affiancato al contenuto */
+  .velo { display: none; }
+  .sheet {
+    left: auto; top: 0; bottom: 0; right: 0; width: var(--sheet-w); max-height: none; border-radius: 0;
+    transform: translateX(105%); box-shadow: -4px 0 20px rgba(0, 0, 0, .18);
+  }
+  .sheet.aperto { transform: translateX(0); }
+  .bal-app.con-sheet .col { margin-right: var(--sheet-w); }
+  .bal-app.con-sheet .segnala { right: calc(var(--sheet-w) + 14px); }
+}
+
+/* ---------- 18. Telefono molto stretto ---------- */
+@media (max-width: 380px) {
+  .top .marchio b { font-size: 17px; }
+  .tabbar button { font-size: 14px; }
+}
+
+/* ---------- 19. Stampa pulita ---------- */
+@media print {
+  .sidebar, .tabbar, .segnala, .toast, .velo, .velo-modale, .sheet, .top .az, .top .indietro, .no-stampa, .cod { display: none !important; }
+  .solo-stampa { display: block; }
+  body { background: #fff; font-size: 12pt; }
+  .bal-app { display: block; }
+  .testa { position: static; }
+  .top { background: #fff; color: #000; border-bottom: 2px solid #000; }
+  .top .sigla { border: 1px solid #000; }
+  .bal-app .main { padding: 8px 0; max-width: none; }
+  .card, .lista, .tab-schede tr { box-shadow: none; border: 1px solid #999; break-inside: avoid; }
+  .chip, .sem i, .cerchio, .btn-primario { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  a { color: #000; text-decoration: none; }
+}
+
+
+/* selettore "Vedi come" e tasto Ricomincia nella fascia di prova */
+.prova { height: auto; min-height: 18px; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 6px; padding: 1px 6px; overflow: visible; }
+.prova .prova-ext { font-weight: 700; letter-spacing: 0; display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.prova-sel, .prova-btn {
+  font: inherit; font-size: 14px; font-weight: 700; color: var(--giallo-testo); background: #fff;
+  border: 1px solid #8F5208; border-radius: 8px; height: 44px; min-height: 44px; margin: 0; padding: 0 10px;
+}
+@media (min-width: 900px) { .prova-sel, .prova-btn { height: 28px; min-height: 28px; font-size: 14px; } }
+@media (max-width: 480px) { .prova-sel { max-width: 150px; } }
+
+</style>
+<style>
+/* ===== AUT - stile aggiuntivo (sopra il kit) ===== */
+.prov { display: inline-block; background: #FBEBD0; color: #8F5208; border: 1px solid #D9DED9; border-radius: 6px; font-size: 14px; font-weight: 700; letter-spacing: .8px; padding: 1px 6px; margin-right: 6px; vertical-align: middle; }
+.prov-riga { font-size: 17px; color: #8F5208; background: #FBEBD0; border-radius: 8px; padding: 6px 10px; margin: 8px 0; }
+.scelta { min-height: 56px; border: 2px solid var(--campo-bordo); background: #fff; border-radius: 12px; padding: 6px 16px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; color: var(--testo); }
+.scelta.sel { border-color: var(--v); background: var(--v-chiaro); color: var(--v-scuro); }
+.scelta .pallino { width: 14px; height: 14px; border-radius: 50%; background: #5B6560; flex: none; }
+.scelta .pallino.v { background: var(--v); } .scelta .pallino.g { background: var(--giallo); } .scelta .pallino.r { background: var(--rosso); }
+.scelte { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.link-app { padding: 0 8px; }
+.mz { display: block; width: 100%; text-align: left; border: 0; border-left: 10px solid var(--v); border-radius: 12px; padding: 16px; box-shadow: var(--ombra); background: var(--v-chiaro); color: var(--testo); }
+.mz.g { border-left-color: var(--giallo); background: var(--giallo-chiaro); }
+.mz.r { border-left-color: var(--rosso); background: var(--rosso-chiaro); }
+.mz .nome { font-size: 28px; font-weight: 700; line-height: 1.1; }
+.mz .targa { color: var(--sec); font-size: 17px; }
+.mz .stato { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 700; margin: 8px 0; color: var(--v-scuro); }
+.mz.g .stato { color: var(--giallo-testo); } .mz.r .stato { color: var(--rosso-testo); }
+.mz .riga-info { font-size: 17px; margin-top: 2px; }
+.mz .apri { margin-top: 10px; font-weight: 700; display: flex; align-items: center; gap: 6px; color: var(--v-scuro); }
+.mz-testa { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.blocco { margin-bottom: 12px; }
+.blocco h3 { display: flex; align-items: center; gap: 8px; }
+.riga-warn { background: var(--giallo-chiaro); }
+.segmenti { display: flex; gap: 0; margin-bottom: 12px; border: 2px solid var(--v); border-radius: 12px; overflow: hidden; background: #fff; }
+.segmenti button { flex: 1 1 0; min-height: 48px; border: 0; background: #fff; font-weight: 700; color: var(--v-scuro); padding: 0 8px; }
+.segmenti button.sel { background: var(--v); color: #fff; }
+.mese-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.mese-nav .tit { flex: 1; text-align: center; font-size: 20px; font-weight: 700; }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.tile { min-height: 104px; border: 2px solid var(--bordo); border-radius: 12px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font-weight: 700; font-size: 17px; text-align: center; padding: 8px; color: var(--testo); box-shadow: var(--ombra); }
+.tile .cerchio { width: 48px; height: 48px; }
+.disegno { max-width: 360px; margin: 0 auto 12px; background: #fff; border-radius: 12px; border: 2px dashed var(--campo-bordo); touch-action: manipulation; cursor: crosshair; position: relative; }
+.disegno svg { display: block; width: 100%; height: auto; }
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal .gg-t { text-align: center; font-weight: 700; color: var(--sec); font-size: 17px; padding: 4px 0; }
+.cal .gg { min-height: 96px; background: #fff; border: 1px solid var(--bordo); border-radius: 8px; padding: 4px; text-align: left; font-size: 14px; overflow: hidden; display: block; min-width: 0; }
+.cal .gg.fuori { background: #F4F6F4; color: var(--sec); }
+.cal .gg.oggi { border: 3px solid var(--v); }
+.cal .gg .n { font-weight: 700; display: block; }
+.cal .ev { display: block; font-size: 14px; font-weight: 700; border-radius: 4px; padding: 1px 4px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ev.r { background: var(--rosso-chiaro); color: var(--rosso-testo); } .ev.g { background: var(--giallo-chiaro); color: var(--giallo-testo); } .ev.ok { background: var(--v-chiaro); color: var(--v-scuro); } .ev.nd { background: #F4F6F4; color: #1F2A26; }
+.cal-mini .gg { min-height: 44px; text-align: center; padding: 2px; }
+.cal-mini .pt { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 1px; }
+.pt.r { background: var(--rosso); } .pt.g { background: var(--giallo); } .pt.ok { background: var(--v); } .pt.nd { background: #5B6560; }
+.tl-riga { position: relative; height: 44px; background: #fff; border: 1px solid var(--bordo); border-radius: 8px; overflow: hidden; margin-bottom: 14px; }
+.tl-riga .barra { position: absolute; top: 5px; bottom: 5px; border-radius: 6px; background: var(--rosso); min-width: 8px; }
+.tl-riga .barra.g { background: var(--giallo); } .tl-riga .barra.nd { background: #5B6560; }
+.tl-riga .oggi { position: absolute; top: 0; bottom: 0; width: 3px; background: var(--testo); }
+.tl-asse { display: flex; justify-content: space-between; font-size: 17px; color: var(--sec); margin-bottom: 6px; }
+.agenda-gruppo { margin-bottom: 4px; }
+.kolonne { display: grid; gap: 12px; grid-template-columns: 1fr; }
+.dl-gr { display: grid; gap: 0 24px; grid-template-columns: 1fr; }
+.avanti { font-size: 17px; color: var(--sec); margin: 4px 0 10px; }
+@media (min-width: 900px) {
+  .kolonne.k3 { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+  .agenda-pc { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; align-items: start; }
+  .agenda-pc .pannello { position: sticky; top: 84px; }
+  .dl-gr { grid-template-columns: 1fr 1fr; }
+  .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 899px) {
+  .tabbar button { font-size: 14px; }
+}
+.campo.errore .err:empty { display: none; }
+
+/* =====================================================================
+   AUT SCELTA - stile aggiunto (sopra kit.css e stile.css). Solo aggiunte.
+   TELEFONO PRIMA: <900 px = barra in basso, una colonna, azioni impilate. Sotto i 700 px layout "telefono stretto".
+   PC (>=900 px): griglia ordinata, calendario + pannello a destra.
+   ===================================================================== */
+/* ---- sempre: niente colonne di 1 lettera (flex senza min-width:0) ---- */
+.card, .riga .corpo, .mz, .mz > *, .mz-testa > div, .sheet-corpo, .dl dd, .agenda-col, .agenda-pc > *, .conta-v, .prov-riga { min-width: 0; overflow-wrap: anywhere; }
+.riga .t, .riga .s { overflow-wrap: anywhere; }
+.riga-flex > * { min-width: 0; }
+.chip { max-width: 100%; }
+.scelta { min-width: 0; justify-content: center; text-align: center; }
+
+/* ---- riepilogo a tre caselle (Pronti/Da vedere/Fermi e Subito/Settimana/30 giorni) ---- */
+.conta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; align-items: stretch; }
+.conta-v { background: #fff; border-radius: 12px; box-shadow: var(--ombra); border-top: 6px solid var(--v); padding: 8px 6px 10px; text-align: center; display: flex; flex-direction: column; justify-content: flex-start; gap: 2px; }
+.conta-v b { font-size: 32px; line-height: 1.05; color: var(--v-scuro); }
+.conta-v span { font-size: 17px; line-height: 1.15; color: var(--testo); font-weight: 700; }
+.conta-v.g { border-top-color: var(--giallo); } .conta-v.g b { color: var(--giallo-testo); }
+.conta-v.r { border-top-color: var(--rosso); } .conta-v.r b { color: var(--rosso-testo); }
+.conta-titolo { font-weight: 700; margin: 0 4px 8px; }
+
+/* ---- schede del semaforo: bottoni allineati in basso ---- */
+.griglia.g3 > .mz { display: flex; flex-direction: column; height: 100%; }
+.mz .apri { margin-top: auto; padding-top: 12px; }
+.mz .riga-info { overflow-wrap: anywhere; }
+.mz-testa > div { flex: 1; }
+.agenda-azione { margin-top: 4px; }
+
+/* ---- calendario (PC) ---- */
+.cal .gg { font-family: inherit; color: var(--testo); cursor: pointer; text-align: left; }
+.cal .gg.fuori { cursor: default; }
+.cal .gg.sel { outline: 3px solid var(--v); outline-offset: -2px; background: var(--v-chiaro); }
+.agenda-col .scelte { margin-bottom: 12px; }
+
+/* ---------- TELEFONO E TABLET (< 900 px) ---------- */
+@media (max-width: 899px) {
+  /* fascia DATI DI PROVA: una riga compatta, e scorre via con la pagina; resta ferma solo l'intestazione */
+  .testa { position: static; }
+  .top { position: sticky; top: 0; z-index: 20; }
+  .prova { flex-wrap: nowrap; justify-content: space-between; gap: 6px; padding: 2px 8px; font-size: 14px; letter-spacing: .5px; white-space: nowrap; }
+  .prova .prova-ext { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; justify-content: flex-end; gap: 6px; }
+  .prova .prova-testo { display: none; }
+  .prova-sel { flex: 1 1 auto; min-width: 0; max-width: 190px; }
+  .prova-btn { flex: none; }
+  .top .tit { white-space: normal; font-size: 17px; line-height: 1.1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .bal-app .main { max-width: 720px; margin: 0 auto; width: 100%; }
+
+  /* testo mai sotto 16 px */
+  .riga .s, .avanti, .prov-riga, .kpi .etic, .campo .aiuto, .sez-tit, .mz .targa, .mz .riga-info, .piccolo, .cal .gg-t { font-size: 17px; }
+  .chip { font-size: 17px; white-space: normal; text-align: left; }
+  .tabbar button { font-size: 17px; }
+  .sez-tit { margin: 20px 4px 8px; }
+
+  /* righe: il chip va sotto il testo (mai a destra a strozzare la colonna) */
+  .riga.con-chip { flex-wrap: wrap; align-items: flex-start; row-gap: 6px; }
+  .riga.con-chip .corpo { flex: 1 1 0; }
+  .riga.con-chip .fine { flex: 1 1 100%; order: 3; padding-left: 56px; }
+  .riga { min-height: 64px; }
+
+  /* azioni impilate una sotto l'altra, a tutta larghezza */
+  .gruppo-btn { flex-direction: column; }
+  .gruppo-btn .btn { flex: none; width: 100%; }
+  .riga-flex > .btn { flex: 1 1 100%; }
+  .riga-flex > .spazio { display: none; }
+  .card > .btn, .card > button.btn:not(.btn-icona), .blocco > .btn { display: flex; width: 100%; margin-top: 8px; }
+  .mt > .btn { display: flex; width: 100%; }
+  .link-app { width: 100%; justify-content: space-between; }
+  .btn { min-height: 52px; }
+  .btn-icona { min-height: 52px; width: 52px; }
+  .mese-nav .btn-icona { flex: none; }
+  .tile { min-height: 112px; }
+  .segmenti button { min-height: 52px; font-size: 17px; }
+
+  /* filtri e scelte: griglia regolare con celle uguali */
+  .scelte { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .scelte.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .scelte.n4, .scelte.n5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .scelte.n3 .scelta { padding: 6px 8px; }
+  .scelte.n5 > .scelta:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .scelta { width: 100%; min-height: 56px; }
+
+  /* tabella carburante: una scheda per riga */
+  .tab-schede td { text-align: right; overflow-wrap: anywhere; }
+  .tab-schede td::before { font-size: 17px; }
+
+  /* foglio dal basso: tasti larghi */
+  .sheet-corpo { padding: 14px 16px 22px; }
+  .conta-v b { font-size: 32px; }
+  .conta-v span { font-size: 17px; }
+  .cal { display: none; }
+}
+/* telefono stretto (< 700 px): una sola colonna piena */
+@media (max-width: 699px) {
+  .bal-app .main { padding: 12px 12px calc(var(--tab-h) + 84px); }
+  .card { padding: 14px; }
+  .mz { padding: 14px; }
+  .mz .nome { font-size: 28px; }
+  .conta { gap: 8px; }
+}
+/* tablet (700-899 px): stessa pagina, carte semaforo a due colonne */
+@media (min-width: 700px) and (max-width: 899px) {
+  .griglia.g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ---------- PC (>= 900 px) ---------- */
+@media (min-width: 900px) {
+  .conta { max-width: 560px; }
+  .scelta { min-height: 44px; }
+  .scelte { gap: 8px; }
+  .agenda-pc { grid-template-columns: minmax(0, 1fr) 400px; }
+  .cal .gg { min-height: 104px; }
+  .griglia.g3 { align-items: stretch; }
+  .card.pannello { min-height: 240px; }
+  .segmenti { max-width: 360px; }
+}
+
+/* ---------- telefono molto stretto o testo molto ingrandito (< 340 px) ---------- */
+@media (max-width: 339px) {
+  .conta { grid-template-columns: 1fr; }
+  .conta-v { flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; text-align: left; padding: 8px 12px; border-top-width: 0; border-left: 6px solid var(--v); }
+  .conta-v.g { border-left-color: var(--giallo); } .conta-v.r { border-left-color: var(--rosso); }
+  .conta-v b { min-width: 36px; text-align: center; }
+  .riga.con-fine { flex-wrap: wrap; align-items: flex-start; row-gap: 6px; }
+  .riga.con-fine .corpo { flex: 1 1 0; }
+  .riga.con-fine .fine { flex: 1 1 100%; order: 3; padding-left: 56px; }
+  .dl > div { flex-direction: column; gap: 2px; }
+  .dl dd { text-align: left; }
+  .riga .cerchio { width: 40px; height: 40px; }
+  .riga.con-chip .fine, .riga.con-fine .fine { padding-left: 0; }
+}
+
+/* elenco dati: l'etichetta non si spezza, il valore va a capo */
+.dl dt { flex: none; max-width: 45%; overflow-wrap: normal; }
+.dl dd { flex: 1; }
+
+/* riquadro in evidenza: guasti da seguire (nel semaforo) */
+.riquadro-guasti { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; margin-top: 12px; padding: 10px 14px; text-align: left; color: var(--testo); background: var(--giallo-chiaro); border: 2px solid var(--giallo); border-radius: 12px; }
+.riquadro-guasti .corpo-g { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.riquadro-guasti .corpo-g span { font-size: 17px; color: var(--giallo-testo); }
+
+
+/* ===================================================================
+   ADEGUAMENTO ALLE LINEE GUIDA DI STILE (26-11-2026). Solo regole aggiunte in fondo: vincono sulle precedenti.
+   Misure testo 28/20/17/14/32 · pesi 400/700 · colori unici · tasti e campi 48 px · focus verde · movimento ridotto
+   =================================================================== */
+:root { --t-testo: 17px; --t-nota: 14px; --t-titolo: 20px; --t-pagina: 28px; --t-num: 32px; }
+html { -webkit-text-size-adjust: 100%; }
+body { font-size: 17px; line-height: 1.45; font-weight: 400; font-variant-numeric: tabular-nums; }
+h1, h2, h3 { line-height: 1.25; }
+h1 { font-size: 28px; } h2 { font-size: 20px; } h3 { font-size: 17px; }
+.mono, .cod, .qr .cap { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.mono { font-size: inherit; }
+.cod { font-size: 14px; }
+/* titolo unico della schermata (h1 nella barra) */
+.top .tit { margin: 0; font-size: 20px; line-height: 1.25; font-weight: 700; }
+/* maiuscolo solo: etichette dei campi, intestazioni di colonna, nomi dei gruppi */
+.campo > label, .campo .etic { font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; }
+.campo.check label { font-size: 17px; text-transform: none; letter-spacing: 0; }
+.sez-tit { font-size: 20px; font-weight: 700; text-transform: none; letter-spacing: 0; color: var(--testo); margin: 20px 4px 8px; }
+table.tab th, .sidebar .gruppo-tit { font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+.mz .stato { text-transform: none; }
+/* colori: ocra per avvisi, un solo verde, rosso solo allarmi */
+.prov, .prov-riga, .prova { color: var(--giallo-testo); }
+.btn-primario:hover { background: var(--v); box-shadow: inset 0 0 0 3px rgba(255,255,255,.35); }
+a { text-decoration: underline; }
+/* spazi: 16 dentro e tra i riquadri, margini pagina 16 (24 su PC), tra i campi 12 */
+.card { padding: 16px; margin-bottom: 16px; border: 1px solid var(--bordo); }
+.lista, .blocco, .tiles, .conta, .segmenti, .mese-nav { margin-bottom: 16px; }
+.griglia, .kolonne { gap: 16px; }
+.campo { margin-bottom: 12px; }
+.bal-app .main { padding: 16px 16px calc(var(--tab-h) + 84px); }
+@media (min-width: 900px) { .bal-app .main { padding: 24px 24px 70px; } .card, .lista, .blocco { margin-bottom: 24px; } .griglia, .kolonne { gap: 24px; } }
+/* tasti: almeno 48 px di altezza e 96 di larghezza; solo icona 48x48 */
+.btn { min-height: 48px; min-width: 96px; font-size: 17px; padding: 0 16px; border-radius: 12px; }
+.btn-icona { width: 48px; min-width: 48px; min-height: 48px; padding: 0; }
+.gruppo-btn, .riga-flex { gap: 8px; }
+.scelta { min-height: 48px; min-width: 96px; font-size: 17px; }
+.segmenti button { min-height: 48px; min-width: 96px; font-size: 17px; }
+.top .az .btn { min-height: 48px; }
+.segnala { min-height: 48px; min-width: 96px; font-size: 14px; }
+.tabbar button { min-height: 48px; font-size: 14px; }
+.sidebar .voce { min-height: 48px; font-size: 17px; }
+.tile, .riga, button.riga { min-height: 56px; }
+.riquadro-guasti { min-height: 64px; }
+.riga .t { font-size: 17px; } .riga .s { font-size: 14px; } .avanti, .kpi .etic, .campo .aiuto, .piccolo { font-size: 14px; }
+/* campi alti 48 px con etichetta visibile */
+.campo input, .campo select, .campo textarea { min-height: 48px; height: 48px; font-size: 17px; border: 2px solid var(--campo-bordo); border-radius: 12px; padding: 0 12px; }
+.campo textarea { height: auto; min-height: 112px; padding: 10px 12px; }
+.campo.check input { width: 28px; height: 28px; min-height: 28px; }
+.campo.check label { min-height: 48px; cursor: pointer; }
+.campo .err { font-size: 17px; }
+.ricerca input { min-height: 48px; height: 48px; font-size: 17px; }
+/* chip alti 32 px (non cliccabili) */
+.chip { min-height: 32px; font-size: 14px; }
+.badge { font-size: 14px; min-width: 24px; height: 24px; }
+.cerchio { width: 48px; height: 48px; }
+.cerchio .ico, .btn .ico, .riga .ico, .tile .cerchio .ico { --is: 24px; }
+.ico svg path { stroke-width: 2; }
+/* numeri grandi */
+.kpi .num, .conta-v b { font-size: 32px; }
+.mz .nome { font-size: 28px; }
+.mz .stato { font-size: 20px; }
+.mese-nav .tit { font-size: 20px; }
+.tile { font-size: 17px; }
+/* fascia di prova: etichetta visibile e comandi da 48 px */
+.prova { font-size: 14px; letter-spacing: 0; line-height: 20px; }
+.prova-et { font-weight: 700; }
+.prova-sel, .prova-btn { height: 48px; min-height: 48px; min-width: 96px; font-size: 14px; border-radius: 12px; }
+@media (min-width: 900px) { .prova-sel, .prova-btn { height: 48px; min-height: 48px; font-size: 14px; } .btn { min-height: 48px; font-size: 17px; } .btn-icona { width: 48px; } .campo input, .campo select { min-height: 48px; font-size: 17px; } .ricerca input { min-height: 48px; font-size: 17px; } body { font-size: 17px; } }
+@media (max-width: 899px) {
+  .prova-et { white-space: nowrap; }
+  .prova-sel { max-width: 150px; }
+  .riga .s, .avanti, .prov-riga, .kpi .etic, .campo .aiuto, .mz .targa, .mz .riga-info, .piccolo, .cal .gg-t, .sez-tit { font-size: 14px; }
+  .sez-tit { font-size: 20px; }
+  .mz .riga-info { font-size: 17px; }
+  .conta-v span { font-size: 17px; }
+  .btn { min-height: 48px; } .btn-icona { min-height: 48px; width: 48px; }
+  .tabbar button { font-size: 14px; }
+}
+/* tre scelte affiancate: vanno a capo quando la riga e' stretta (testo grande), cosi' restano da 96 px */
+@media (max-width: 899px) { .scelte.n3 { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); } .scelta { min-width: 96px; } }
+/* righe con chip a destra: se lo spazio e' poco il chip va a capo e il testo non si spezza a meta' parola (pannello laterale stretto) */
+.riga { flex-wrap: wrap; }
+.riga .corpo { flex: 1 1 9em; min-width: 9em; }
+.riga .fine { flex: 0 1 auto; margin-left: auto; max-width: 100%; flex-wrap: wrap; }
+.riga .t, .riga .s { overflow-wrap: break-word; word-break: normal; }
+/* focus visibile in verde */
+:focus-visible { outline: 3px solid var(--v); outline-offset: 2px; }
+.campo input:focus, .campo select:focus, .campo textarea:focus { border-color: var(--v); outline: 3px solid var(--v); outline-offset: 1px; }
+/* movimento ridotto */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<script>
+/* ===================================================================
+   portale_dati.js  -  DATI FINTI del portale C.R.I. Bal (uguali in tutte le app)
+   Oggetto globale: PORTALE
+   - Oggi = sabato 14/11/2026 (data fissa, NON usare Date.now)
+   - Tutti i nomi, numeri e targhe sono inventati.
+   - PORTALE.reset() riporta tutto allo stato iniziale.
+   Compatibile Chrome 87: niente librerie, niente import/export.
+   =================================================================== */
+var PORTALE = (function () {
+  'use strict';
+
+  var OGGI = '2026-11-14';
+
+  /* ---------- piccole utilità su date e ore (solo per costruire i dati) ---------- */
+  function dIso(s) { var p = s.split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])); }
+  function isoD(d) { return d.toISOString().slice(0, 10); }
+  function piu(s, n) { var d = dIso(s); d.setUTCDate(d.getUTCDate() + n); return isoD(d); }
+  function diff(a, b) { return Math.round((dIso(b) - dIso(a)) / 86400000); }   // giorni da a a b
+  function minuti(t) { var p = t.split(':'); return (+p[0]) * 60 + (+p[1]); }
+  function durata(x) { var d = minuti(x.alle) - minuti(x.dalle); return d <= 0 ? d + 1440 : d; }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function giornoSett(s) { return dIso(s).getUTCDay(); }                      // 0=dom ... 6=sab
+
+  var FASCE = {
+    M: { nome: 'Mattina',    dalle: '07:00', alle: '13:00' },
+    P: { nome: 'Pomeriggio', dalle: '13:00', alle: '19:00' },
+    S: { nome: 'Sera',       dalle: '19:00', alle: '01:00' },
+    N: { nome: 'Notte',      dalle: '01:00', alle: '07:00' }
+  };
+  var ORDINE_FASCE = ['M', 'P', 'S', 'N'];
+
+  /* ---------- PERSONE (25) ---------- */
+  function costruisciPersone() {
+    // [nome, cognome, ruoli, squadra, scadenza idoneità, incarico, livello, dipendente]
+    var L = {
+      S: 'Supervisore', R: 'Responsabile di area', C: 'Collaboratore alto livello',
+      A: 'Accesso limitato', N: 'Nessuno'
+    };
+    var el = [
+      ['Marco', 'Bellini', ['capo equipaggio', 'autista'], 'A', '2027-03-18', 'Responsabile di sede', L.S],
+      ['Giulia', 'Ferraro', ['capo equipaggio', 'soccorritore'], 'B', '2027-01-09', 'Responsabile turni 118', L.R],
+      ['Luca', 'Montanari', ['autista', 'soccorritore'], 'C', '2026-11-20', '', L.A],
+      ['Elena', 'Rinaldi', ['soccorritore'], 'A', '2027-06-02', 'Ufficio soci e persone', L.S],
+      ['Davide', 'Fumagalli', ['capo equipaggio', 'autista'], 'B', '2026-12-05', 'Responsabile autoparco', L.R],
+      ['Chiara', 'Sala', ['soccorritore'], 'C', '2027-02-14', '', L.A],
+      ['Paolo', 'Villa', ['autista'], 'A', '2027-04-21', 'Responsabile magazzino', L.R],
+      ['Sara', 'Gerosa', ['soccorritore'], 'B', '2027-05-11', '', L.A],
+      ['Andrea', 'Pozzi', ['capo equipaggio'], 'C', '2027-02-27', 'Direttore', L.S],
+      ['Martina', 'Corti', ['soccorritore'], 'A', '2026-11-29', '', L.A],
+      ['Roberto', 'Brambilla', ['autista', 'soccorritore'], 'B', '2027-01-30', 'Responsabile turni fissi', L.R],
+      ['Francesca', 'Redaelli', ['soccorritore'], 'C', '2027-07-08', 'Cassiere', L.C],
+      ['Stefano', 'Mauri', ['capo equipaggio', 'autista'], 'A', '2027-03-03', '', L.A],
+      ['Valentina', 'Crippa', ['soccorritore'], 'B', '2026-12-12', '', L.A],
+      ['Matteo', 'Spreafico', ['autista'], 'C', '2027-05-19', 'Responsabile eventi', L.R],
+      ['Alessia', 'Bonfanti', ['soccorritore'], 'A', '2027-02-05', '', L.A],
+      ['Giorgio', 'Panzeri', ['capo equipaggio', 'soccorritore'], 'B', '2027-08-20', '', L.A],
+      ['Federica', 'Invernizzi', ['tirocinante'], 'C', '2027-04-04', '', L.N],
+      ['Simone', 'Todeschini', ['soccorritore'], 'A', '2026-10-28', '', L.A],   // idoneità SCADUTA
+      ['Laura', 'Gianola', ['soccorritore', 'autista'], 'B', '2027-01-22', '', L.A],
+      ['Enrico', 'Ripamonti', ['autista'], 'C', '2027-06-16', '', L.A],
+      ['Monica', 'Airoldi', ['soccorritore'], 'A', '2027-03-25', '', L.A],
+      ['Tommaso', 'Rota', ['tirocinante'], 'B', '2027-09-10', '', L.N],
+      ['Antonio', 'Lozza', ['autista', 'soccorritore'], '-', '2027-02-11', 'Dipendente (trasporti sociali)', L.A, true],
+      ['Barbara', 'Locatelli', ['capo equipaggio', 'autista'], '-', '2027-05-30', 'Dipendente (trasporti sociali)', L.A, true]
+    ];
+    var fasceAbit = [['M', 'P'], ['P', 'S'], ['S', 'N'], ['M'], ['P'], ['M', 'S'], ['S'], ['M', 'P', 'S']];
+    // disponibilità PARZIALI (solo una parte del turno) per 3 persone
+    var parziali = {
+      P08: [{ data: '2026-11-17', fascia: 'M', dalle: '07:00', alle: '10:00' }],
+      P14: [{ data: '2026-11-20', fascia: 'P', dalle: '13:00', alle: '16:00' }],
+      P22: [{ data: '2026-11-25', fascia: 'S', dalle: '19:00', alle: '22:00' }]
+    };
+    return el.map(function (e, i) {
+      var id = 'P' + pad(i + 1);
+      var bls = piu(OGGI, ((i * 47) % 380) + 20);
+      if (id === 'P12') bls = piu(OGGI, 10);       // corso in scadenza
+      if (id === 'P21') bls = piu(OGGI, -3);       // corso scaduto
+      return {
+        id: id, nome: e[0], cognome: e[1], ruoli: e[2], squadra: e[3],
+        tessera: String(10400 + i * 13), scadenzaIdoneita: e[4],
+        incarico: e[5], livello: e[6], dipendente: !!e[7],
+        telefono: '333 000 ' + pad(10 + i) + pad(i * 3 % 100),
+        corsi: [
+          { nome: 'BLSD', scadenza: bls },
+          { nome: 'Trasporto sanitario', scadenza: piu(OGGI, 300 + i * 11) }
+        ],
+        fasce: fasceAbit[i % fasceAbit.length],
+        disponibile: parziali[id] || [],
+        foto: null
+      };
+    });
+  }
+
+  /* ---------- MEZZI (3) ---------- */
+  function costruisciMezzi() {
+    return [
+      { id: 'A1', nome: 'A1', targa: 'LC 32-81', tipo: 'Ambulanza', posti: 4, alimentazione: 'Diesel (da confermare)',
+        km: 0, carburante: 70, stato: 'disponibile', siglaRadio: 'da inserire', usoPrincipale: '118',
+        scadenze: { assicurazione: '2027-03-02', revisione: '2026-12-04', bollo: '2027-01-31', tagliando: '2027-01-15' } },
+      { id: 'A2', nome: 'A2', targa: 'LC 32-84', tipo: 'Ambulanza (Fiat Ducato)', posti: 4, alimentazione: 'Diesel',
+        km: 0, carburante: 45, stato: 'bloccato', siglaRadio: 'da inserire', usoPrincipale: 'trasferimenti',
+        scadenze: { assicurazione: '2026-11-30', revisione: '2027-05-10', bollo: '2026-12-31', tagliando: '2027-02-20' } },
+      { id: 'Doblò', nome: 'Doblò', targa: 'LC 41-27', tipo: 'Trasporto sociale', posti: 2, alimentazione: 'Benzina',
+        km: 0, carburante: 60, stato: 'disponibile', siglaRadio: 'da inserire', usoPrincipale: 'trasporti sociali',
+        scadenze: { assicurazione: '2027-06-18', revisione: '2027-09-09', bollo: '2026-11-10', tagliando: '2026-11-25' } }
+    ];
+  }
+
+  /* ---------- MAGAZZINO (40 articoli) ---------- */
+  function costruisciMagazzino() {
+    // [nome, sezione, unità, quantità, scorta minima, ubicazione, scadenza (giorni da oggi) o null, tampone qta, tampone min]
+    var S = 'Sanitario', G = 'Generale';
+    var sp = [
+      ['Garze sterili 10x10', S, 'conf.', 60, 30, 'Scaffale A1', 420, 3, 5],
+      ['Cerotti assortiti', S, 'scatole', 8, 20, 'Scaffale A1', 600, 6, 4],
+      ['Benda elastica 10 cm', S, 'pezzi', 45, 20, 'Scaffale A2', 700, 10, 6],
+      ['Benda tubolare', S, 'pezzi', 30, 12, 'Scaffale A2', 650, 5, 3],
+      ['Guanti nitrile M', S, 'scatole', 52, 30, 'Scaffale A3', 380, 8, 5],
+      ['Guanti nitrile L', S, 'scatole', 40, 100, 'Scaffale A3', 380, 4, 5],
+      ['Mascherine FFP2', S, 'pezzi', 30, 50, 'Scaffale A4', 540, 20, 20],
+      ['Mascherine chirurgiche', S, 'scatole', 25, 10, 'Scaffale A4', 480, 4, 2],
+      ['Soluzione fisiologica 500 ml', S, 'sacche', 28, 12, 'Scaffale B1', 12, 1, 4],
+      ['Fiale fisiologica 5 ml', S, 'fiale', 120, 60, 'Scaffale B1', 260, 20, 10],
+      ['Clorexidina 2% 250 ml', S, 'flaconi', 14, 6, 'Scaffale B2', -5, 2, 2],
+      ['Maschera ossigeno adulto', S, 'pezzi', 16, 8, 'Scaffale B3', 800, 3, 2],
+      ['Cannula nasale', S, 'pezzi', 22, 10, 'Scaffale B3', 800, 4, 2],
+      ['Elettrodi DAE adulti', S, 'paia', 6, 4, 'Armadio sicurezza', 25, 2, 2],
+      ['Elettrodi ECG monouso', S, 'buste', 40, 15, 'Scaffale B4', 330, 6, 4],
+      ['Coperta isotermica', S, 'pezzi', 6, 10, 'Scaffale B5', 900, 5, 4],
+      ['Collare cervicale regolabile', S, 'pezzi', 9, 4, 'Scaffale C1', 1000, 2, 1],
+      ['Cannula di Guedel n.3', S, 'pezzi', 12, 6, 'Scaffale C1', 700, 3, 2],
+      ['Pallone Ambu adulto monouso', S, 'pezzi', 7, 4, 'Scaffale C2', 640, 2, 1],
+      ['Lenzuolini monouso', S, 'pacchi', 36, 15, 'Scaffale C3', null, 8, 5],
+      ['Sacchetti rifiuti sanitari', S, 'rotoli', 14, 8, 'Scaffale C3', null, 3, 2],
+      ['Ghiaccio istantaneo', S, 'pezzi', 30, 12, 'Scaffale C4', 520, 6, 4],
+      ['Carta asciugamani', G, 'rotoli', 48, 20, 'Locale pulizie', null, null, 0],
+      ['Detergente pavimenti', G, 'taniche', 5, 2, 'Locale pulizie', null, null, 0],
+      ['Sgrassatore disinfettante', G, 'flaconi', 9, 4, 'Locale pulizie', null, null, 0],
+      ['Sacchi neri 110 l', G, 'rotoli', 3, 6, 'Locale pulizie', null, null, 0],
+      ['Gazebo 3x3 bianco', G, 'pezzi', 4, 2, 'Garage', null, null, 0],
+      ['Tavoli pieghevoli', G, 'pezzi', 10, 4, 'Garage', null, null, 0],
+      ['Panettoni (Mercatino)', G, 'pezzi', 48, 60, 'Locale eventi', 90, null, 0],
+      ['Pandori (Mercatino)', G, 'pezzi', 72, 40, 'Locale eventi', 100, null, 0],
+      ['Cioccolata calda bustine', G, 'scatole', 14, 6, 'Locale eventi', 200, null, 0],
+      ['Bicchieri di carta', G, 'confezioni', 20, 10, 'Locale eventi', null, null, 0],
+      ['Tovaglie monouso', G, 'rotoli', 6, 3, 'Locale eventi', null, null, 0],
+      ['Nastro segnaletico', G, 'rotoli', 12, 4, 'Garage', null, null, 0],
+      ['Pile stilo AA', G, 'confezioni', 9, 4, 'Armadio sede', 800, null, 0],
+      ['Torce LED', G, 'pezzi', 8, 4, 'Armadio sede', null, null, 0],
+      ['Pettorine alta visibilità', G, 'pezzi', 25, 10, 'Armadio sede', null, null, 0],
+      ['Prolunghe 25 m', G, 'pezzi', 5, 3, 'Garage', null, null, 0],
+      ['Volantini informativi', G, 'pacchi', 18, 8, 'Locale eventi', null, null, 0],
+      ['Lampadine di scorta', G, 'scatole', 4, 2, 'Armadio sede', null, null, 0]
+    ];
+    return sp.map(function (r, i) {
+      var lotti = [];
+      if (r[6] !== null) {
+        if (r[3] >= 24) {   // due lotti: uno più vecchio, uno più nuovo
+          var a = Math.floor(r[3] / 2);
+          lotti.push({ lotto: 'L' + (2400 + i), scadenza: piu(OGGI, r[6]), quantita: a });
+          lotti.push({ lotto: 'L' + (2600 + i), scadenza: piu(OGGI, r[6] + 240), quantita: r[3] - a });
+        } else {
+          lotti.push({ lotto: 'L' + (2400 + i), scadenza: piu(OGGI, r[6]), quantita: r[3] });
+        }
+      }
+      return {
+        id: 'M' + pad(i + 1), nome: r[0], sezione: r[1], unita: r[2], quantita: r[3],
+        scortaMin: r[4], ubicazione: r[5], lotti: lotti,
+        tampone: r[7] === null ? null : { quantita: r[7], scortaMin: r[8] }
+      };
+    });
+  }
+
+  /* ---------- TURNI (prossimi 14 giorni) ---------- */
+  function costruisciTurni(persone) {
+    var turni = [], usati = {}, cont = {};
+    persone.forEach(function (p) { cont[p.id] = 0; });
+    function valido(p, g) { return p.scadenzaIdoneita >= g; }
+    function riservato(p, g) { return p.disponibile.some(function (d) { return d.data === g; }); }
+    function trovaLibero(ruolo, g, squadra, permettiTir) {
+      var c = persone.filter(function (p) {
+        if (p.dipendente || !valido(p, g) || riservato(p, g) || (usati[g] && usati[g][p.id])) return false;
+        return p.ruoli.indexOf(ruolo) >= 0 || (permettiTir && p.ruoli.indexOf('tirocinante') >= 0);
+      });
+      c.sort(function (a, b) {
+        var ka = (a.squadra === squadra ? 0 : 1), kb = (b.squadra === squadra ? 0 : 1);
+        if (ka !== kb) return ka - kb;
+        if (cont[a.id] !== cont[b.id]) return cont[a.id] - cont[b.id];
+        return a.id < b.id ? -1 : 1;
+      });
+      return c[0] || null;
+    }
+    function segna(t, p, ruolo) {
+      if (!usati[t.data]) usati[t.data] = {};
+      usati[t.data][p.id] = true; cont[p.id]++;
+      t.assegnati.push({ persona: p.id, ruolo: ruolo, dalle: t.dalle, alle: t.alle });
+    }
+    function nuovo(g, f, tipo, mezzo, posti, richiesti, sq, dalle, alle) {
+      return { id: 'T' + g.replace(/-/g, '') + f + mezzo.charAt(0) + mezzo.length, data: g, fascia: f,
+        dalle: dalle || FASCE[f].dalle, alle: alle || FASCE[f].alle, tipo: tipo, mezzo: mezzo,
+        squadra: sq, posti: posti, richiesti: richiesti, assegnati: [], note: '' };
+    }
+    var dip = persone.filter(function (p) { return p.dipendente; });
+    for (var d = 0; d < 14; d++) {
+      var g = piu(OGGI, d), ws = giornoSett(g), feriale = ws >= 1 && ws <= 5;
+      // 118 su A1: M, P, S ogni giorno; N nel fine settimana (venerdì e sabato notte)
+      var fasce = ['M', 'P', 'S'];
+      if (ws === 5 || ws === 6) fasce.push('N');
+      fasce.forEach(function (f) {
+        var sq = 'ABC'.charAt((d + ORDINE_FASCE.indexOf(f)) % 3);
+        var t = nuovo(g, f, '118', 'A1', 4, ['capo equipaggio', 'autista', 'soccorritore', 'soccorritore'], sq);
+        t.richiesti.forEach(function (r, i) {
+          var p = trovaLibero(r, g, sq, i === 3);
+          if (!p) p = trovaLibero(r, g, 'x', false);
+          if (p) segna(t, p, (i === 3 && p.ruoli.indexOf('soccorritore') < 0) ? 'tirocinante' : r);
+        });
+        turni.push(t);
+      });
+      // trasporti sociali sul Doblò: giorni feriali, mattina, con un dipendente come autista
+      if (feriale) {
+        var t2 = nuovo(g, 'M', 'fisso', 'Doblò', 2, ['autista', 'soccorritore'], '-', '08:00', '12:00');
+        var dp = dip[d % 2];
+        usati[g] = usati[g] || {}; usati[g][dp.id] = true;
+        t2.assegnati.push({ persona: dp.id, ruolo: 'autista', dalle: t2.dalle, alle: t2.alle });
+        var s2 = trovaLibero('soccorritore', g, 'x', false);
+        if (s2) segna(t2, s2, 'soccorritore');
+        t2.note = 'Trasporti sociali';
+        turni.push(t2);
+      }
+      // dialisi su A2: martedì e giovedì pomeriggio
+      if (ws === 2 || ws === 4) {
+        var t3 = nuovo(g, 'P', 'fisso', 'A2', 2, ['autista', 'soccorritore'], '-', '14:00', '18:00');
+        var a3 = trovaLibero('autista', g, 'x', false), s3 = trovaLibero('soccorritore', g, 'x', false);
+        if (a3) segna(t3, a3, 'autista');
+        if (s3) segna(t3, s3, 'soccorritore');
+        t3.note = 'Dialisi'; turni.push(t3);
+      }
+    }
+    // Buchi di copertura (giorno da oggi, fascia, mezzo, quanti posti togliere)
+    [[2, 'S', 'A1', 1], [3, 'M', 'A1', 1], [5, 'P', 'A1', 2], [8, 'M', 'A1', 3], [10, 'S', 'A1', 1], [4, 'M', 'Doblò', 1]]
+      .forEach(function (h) {
+        var g = piu(OGGI, h[0]);
+        turni.forEach(function (t) {
+          if (t.data === g && t.fascia === h[1] && t.mezzo === h[2]) t.assegnati.splice(t.assegnati.length - h[3], h[3]);
+        });
+      });
+    // Copertura "a ore": domani sera, l'ultimo posto è diviso fra due persone (19-22 e 22-01)
+    turni.forEach(function (t) {
+      if (t.data === piu(OGGI, 1) && t.fascia === 'S' && t.mezzo === 'A1') {
+        var ultimo = t.assegnati[t.assegnati.length - 1];
+        var altro = trovaLibero('soccorritore', t.data, 'x', false);
+        if (ultimo && altro) {
+          ultimo.alle = '22:00';
+          usati[t.data][altro.id] = true;
+          t.assegnati.push({ persona: altro.id, ruolo: 'soccorritore', dalle: '22:00', alle: '01:00' });
+          t.aOre = true; t.note = 'Ultimo posto diviso a ore';
+        }
+      }
+    });
+    return turni;
+  }
+
+  /* ---------- USCITE: ordini di servizio e rapportini ---------- */
+  function costruisciUscite() {
+    var km = { A1: 84120, A2: 61340, 'Doblò': 38210 };
+    // [data, mezzo, inizio, fine, km, tipo, convenzione, colore, causale, capo, equipaggio[], rifornimento, controllatoDa]
+    var sp = [
+      ['2026-10-19', 'A1', '09:10', '10:25', 18, '118 forfait', 'ATS Brianza', 'Verde', 'Emergenza', 'P01', ['P13', 'P10', 'P16'], null, 'P02'],
+      ['2026-10-22', 'Doblò', '08:15', '11:40', 46, 'Non fatturabile', 'Trasporto sociale', '', 'Servizio sociale', 'P24', ['P12'], null, 'P11'],
+      ['2026-10-25', 'A1', '14:20', '15:50', 27, '118 gettone', 'ATS Brianza', 'Giallo', 'Emergenza', 'P02', ['P05', 'P08', 'P14'], { litri: 38, importo: 71.4 }, 'P02'],
+      ['2026-10-28', 'A2', '14:30', '17:10', 52, 'Comitato', 'Dialisi', '', 'Trasferimento programmato', 'P24', ['P20'], null, 'P11'],
+      ['2026-10-31', 'A1', '19:40', '21:05', 22, '118 forfait', 'ATS Brianza', 'Rosso', 'Emergenza', 'P09', ['P03', 'P06', 'P22'], null, 'P02'],
+      ['2026-11-02', 'Doblò', '08:30', '12:00', 39, 'Non fatturabile', 'Trasporto sociale', '', 'Servizio sociale', 'P25', ['P21'], null, 'P11'],
+      ['2026-11-04', 'A2', '14:15', '17:30', 61, 'Comitato', 'Dialisi', '', 'Trasferimento programmato', 'P25', ['P17'], null, 'P11'],
+      ['2026-11-07', 'A1', '07:50', '09:30', 33, '118 gettone', 'ATS Brianza', 'Giallo', 'Emergenza', 'P13', ['P01', 'P04', 'P23'], null, 'P02'],
+      ['2026-11-08', 'A1', '15:00', '19:10', 12, 'Manifestazione', 'Mercatino di Natale (prova)', '', 'Assistenza sanitaria', 'P17', ['P20', 'P22'], null, 'P15'],
+      ['2026-11-10', 'Doblò', '08:10', '11:55', 44, 'Non fatturabile', 'Trasporto sociale', '', 'Servizio sociale', 'P24', ['P16'], { litri: 24, importo: 46.8 }, 'P11'],
+      ['2026-11-12', 'A1', '20:10', '21:45', 29, '118 forfait', 'ATS Brianza', 'Verde', 'Emergenza', 'P05', ['P11', 'P08', 'P18'], null, 'P02'],
+      ['2026-11-13', 'A1', '13:25', '14:40', 16, '118 gettone', 'ATS Brianza', 'Bianco', 'Emergenza', 'P01', ['P07', 'P10', 'P16'], null, 'P02']
+    ];
+    var rapp = sp.map(function (r, i) {
+      var kp = km[r[1]], ka = kp + r[4]; km[r[1]] = ka;
+      var is118 = r[5].indexOf('118') === 0;
+      return {
+        id: 'R' + pad(i + 1), numero: '2026/' + (141 + i), data: r[0], mezzo: r[1],
+        kmPartenza: kp, kmArrivo: ka, oraInizio: r[2], oraFine: r[3], tipoServizio: r[5],
+        convenzione: r[6], codiceColore: r[7], tm: is118 ? 'da confermare' : '',   // PROVVISORIO: T/M da confermare
+        causale: r[8], capo: r[9], equipaggio: r[10], rifornimento: r[11], controllatoDa: r[12],
+        paziente: is118 ? { eta: ['70-80', '40-50', '60-70', '20-30', '80-90', '50-60'][i % 6], sesso: i % 2 ? 'M' : 'F', gravita: r[7] } : null,
+        stato: 'chiuso'
+      };
+    });
+    var ordini = [
+      { id: 'OS-031', data: '2026-11-16', ora: '08:00', mezzo: 'Doblò', titolo: 'Trasporto sociale - visita ospedale', cliente: 'Comune (convenzione)', tipoServizio: 'Non fatturabile', stato: 'da fare' },
+      { id: 'OS-032', data: '2026-11-17', ora: '14:00', mezzo: 'A2', titolo: 'Dialisi - andata e ritorno', cliente: 'Comitato', tipoServizio: 'Comitato', stato: 'da fare' },
+      { id: 'OS-033', data: '2026-11-19', ora: '14:00', mezzo: 'A2', titolo: 'Dialisi - andata e ritorno', cliente: 'Comitato', tipoServizio: 'Comitato', stato: 'da fare' },
+      { id: 'OS-034', data: '2026-11-21', ora: '15:00', mezzo: 'A1', titolo: 'Assistenza partita oratorio', cliente: 'Oratorio', tipoServizio: 'Manifestazione', stato: 'da fare' },
+      { id: 'OS-029', data: '2026-11-12', ora: '20:10', mezzo: 'A1', titolo: 'Emergenza 118', cliente: 'ATS Brianza', tipoServizio: '118 forfait', stato: 'chiuso' },
+      { id: 'OS-030', data: '2026-11-14', ora: '10:00', mezzo: 'Doblò', titolo: 'Trasporto sociale - centro diurno', cliente: 'Comune (convenzione)', tipoServizio: 'Non fatturabile', stato: 'in corso' }
+    ];
+    return { rapportini: rapp, ordini: ordini, km: km };
+  }
+
+  /* ---------- CASSA (30 movimenti) ---------- */
+  function costruisciCassa() {
+    var sp = [
+      ['2026-10-01', 'Convenzione 118 - forfait settembre', 'Convenzioni', 1850.00, 'Bonifico'],
+      ['2026-10-02', 'Quota associativa - 3 soci', 'Quote soci', 60.00, 'Contanti'],
+      ['2026-10-03', 'Carburante A1', 'Carburante', -71.40, 'Carta sede'],
+      ['2026-10-05', 'Detergenti e sacchi', 'Pulizie', -34.90, 'Contanti'],
+      ['2026-10-06', 'Offerta da privato', 'Offerte', 100.00, 'Contanti'],
+      ['2026-10-08', 'Assicurazione volontari (rata)', 'Assicurazioni', -240.00, 'Bonifico'],
+      ['2026-10-09', 'Rimborso spese - corso BLSD docente', 'Rimborsi', -80.00, 'Contanti'],
+      ['2026-10-10', 'Materiale sanitario (garze, guanti)', 'Materiale sanitario', -312.60, 'Bonifico'],
+      ['2026-10-12', 'Offerta cassetta sede', 'Offerte', 46.50, 'Contanti'],
+      ['2026-10-14', 'Quota associativa - 2 soci', 'Quote soci', 40.00, 'Contanti'],
+      ['2026-10-15', 'Carburante Doblò', 'Carburante', -46.80, 'Carta sede'],
+      ['2026-10-17', 'Servizio manifestazione sportiva', 'Manifestazioni', 180.00, 'Bonifico'],
+      ['2026-10-19', 'Rimborso volontario - viaggio corso', 'Rimborsi', -28.00, 'Contanti'],
+      ['2026-10-21', 'Bolletta luce sede', 'Utenze', -118.35, 'Bonifico'],
+      ['2026-10-22', 'Offerta da azienda locale', 'Offerte', 250.00, 'Bonifico'],
+      ['2026-10-24', 'Lavaggio ambulanze', 'Autoparco', -45.00, 'Contanti'],
+      ['2026-10-26', 'Convenzione dialisi - ottobre', 'Convenzioni', 420.00, 'Bonifico'],
+      ['2026-10-28', 'Materiale Mercatino (bicchieri, tovaglie)', 'Eventi', -64.20, 'Carta sede'],
+      ['2026-10-30', 'Quota associativa - 4 soci', 'Quote soci', 80.00, 'Contanti'],
+      ['2026-11-02', 'Convenzione 118 - forfait ottobre', 'Convenzioni', 1850.00, 'Bonifico'],
+      ['2026-11-03', 'Carburante A1', 'Carburante', -68.90, 'Carta sede'],
+      ['2026-11-04', 'Rimborso spese volontario - dialisi', 'Rimborsi', -22.50, 'Contanti'],
+      ['2026-11-05', 'Offerta cassetta sede', 'Offerte', 38.00, 'Contanti'],
+      ['2026-11-06', 'Panettoni e pandori per Mercatino', 'Eventi', -396.00, 'Bonifico'],
+      ['2026-11-07', 'Servizio assistenza gara', 'Manifestazioni', 150.00, 'Bonifico'],
+      ['2026-11-09', 'Cancelleria e stampe moduli', 'Segreteria', -27.40, 'Contanti'],
+      ['2026-11-10', 'Carburante Doblò', 'Carburante', -46.80, 'Carta sede'],
+      ['2026-11-11', 'Pettorine nuove', 'Materiale', -139.00, 'Bonifico'],
+      ['2026-11-12', 'Quota associativa - 2 soci', 'Quote soci', 40.00, 'Contanti'],
+      ['2026-11-13', 'Offerta da privato', 'Offerte', 60.00, 'Contanti']
+    ];
+    var saldo = 4820.50;
+    var mov = sp.map(function (r, i) {
+      saldo = Math.round((saldo + r[3]) * 100) / 100;
+      return { id: 'C' + pad(i + 1), data: r[0], descrizione: r[1], categoria: r[2],
+        entrata: r[3] > 0 ? r[3] : 0, uscita: r[3] < 0 ? -r[3] : 0, metodo: r[4], saldo: saldo,
+        stato: r[2] === 'Rimborsi' ? 'rimborso' : 'registrato' };
+    });
+    return { saldoIniziale: 4820.50, saldo: saldo, movimenti: mov,
+      chiusure: [{ mese: '2026-09', chiusa: true }, { mese: '2026-10', chiusa: false }] };
+  }
+
+  /* ---------- EVENTI, AVVISI, SEGNALAZIONI, REINTEGRI ---------- */
+  function costruisciEventi() {
+    // PROVVISORIO: struttura del mini-gestionale eventi (referenti, compiti, obiettivi) ancora da decidere
+    return [
+      { id: 'E1', nome: 'Mercatino di Natale', dal: '2026-12-12', al: '2026-12-13', luogo: 'Piazza del paese (finto)', stato: 'in preparazione',
+        referenti: [{ ambito: 'Banchetto', persona: 'P15' }, { ambito: 'Assistenza sanitaria', persona: 'P17' }, { ambito: 'Cassa', persona: 'P12' }],
+        compiti: [
+          { testo: 'Ordinare panettoni mancanti', scadenza: '2026-11-25', persona: 'P07', fatto: false },
+          { testo: 'Chiedere permesso al Comune', scadenza: '2026-11-20', persona: 'P15', fatto: true },
+          { testo: 'Turni volontari banchetto', scadenza: '2026-12-01', persona: 'P11', fatto: false }
+        ],
+        obiettivi: [{ testo: 'Panettoni venduti', valore: 0, target: 120 }, { testo: 'Offerte raccolte (euro)', valore: 0, target: 1500 }] },
+      { id: 'E2', nome: 'Pasqua 2027 - uova solidali', dal: '2027-03-27', al: '2027-03-28', luogo: 'Davanti alla chiesa (finto)', stato: 'idea',
+        referenti: [{ ambito: 'Banchetto', persona: 'P15' }],
+        compiti: [{ testo: 'Scegliere fornitore uova', scadenza: '2027-01-31', persona: 'P15', fatto: false }],
+        obiettivi: [{ testo: 'Uova vendute', valore: 0, target: 200 }] },
+      { id: 'E3', nome: 'Corso BLSD per la cittadinanza', dal: '2026-11-28', al: '2026-11-28', luogo: 'Sede C.R.I. Bal', stato: 'aperto alle iscrizioni',
+        referenti: [{ ambito: 'Docenza', persona: 'P02' }, { ambito: 'Iscrizioni', persona: 'P04' }],
+        compiti: [{ testo: 'Preparare manichini e DAE', scadenza: '2026-11-26', persona: 'P07', fatto: false }],
+        obiettivi: [{ testo: 'Iscritti', valore: 14, target: 20 }] }
+    ];
+  }
+  function costruisciAvvisi() {
+    return [
+      { id: 'AV1', titolo: 'A2 fermo: controllo freni', importante: true, data: '2026-11-13',
+        testo: 'Fino a nuovo avviso l\'ambulanza A2 non va usata. Per le dialisi usare l\'A1 oppure avvisare il Responsabile autoparco.', letti: ['P01', 'P02', 'P05'] },
+      { id: 'AV2', titolo: 'Corso BLSD sabato 28 novembre', importante: false, data: '2026-11-10',
+        testo: 'Servono 3 volontari per aiutare in sede alle 8:30. Chi può lo scriva all\'Ufficio soci.', letti: ['P04', 'P07', 'P11', 'P12'] },
+      { id: 'AV3', titolo: 'Riunione di sede giovedì 19 novembre', importante: false, data: '2026-11-09',
+        testo: 'Ore 21:00 in sede. Si parla di Mercatino di Natale e turni delle feste.', letti: ['P01', 'P04', 'P09', 'P15', 'P17', 'P20'] }
+    ];
+  }
+  function costruisciSegnalazioni() {
+    return [
+      { id: 'SG1', data: '2026-11-13', tipo: 'Guasto', oggetto: 'A2', testo: 'Pedale del freno troppo morbido, non partire.', autore: 'P13', stato: 'In carico', gravita: 'alta' },
+      { id: 'SG2', data: '2026-11-11', tipo: 'Materiale', oggetto: 'Elettrodi DAE adulti', testo: 'Scadono a dicembre, ne servono di nuovi.', autore: 'P20', stato: 'Nuova', gravita: 'media' },
+      { id: 'SG3', data: '2026-11-08', tipo: 'Guasto', oggetto: 'Doblò', testo: 'La luce interna non si accende.', autore: 'P16', stato: 'Nuova', gravita: 'bassa' },
+      { id: 'SG4', data: '2026-11-02', tipo: 'Guasto', oggetto: 'A1', testo: 'Il tergicristallo destro fa rumore.', autore: 'P05', stato: 'Risolta', gravita: 'bassa' }
+    ];
+  }
+  function costruisciReintegri() {
+    return {
+      reintegri: [
+        { id: 'RE1', articolo: 'M06', quantita: 20, stato: 'da portare', richiestoDa: 'P05', data: '2026-11-12' },
+        { id: 'RE2', articolo: 'M01', quantita: 6, stato: 'prelevato', richiestoDa: 'P13', data: '2026-11-11' },
+        { id: 'RE3', articolo: 'M09', quantita: 5, stato: 'da portare', richiestoDa: 'P20', data: '2026-11-13' },
+        { id: 'RE4', articolo: 'M16', quantita: 6, stato: 'rifornito', richiestoDa: 'P02', data: '2026-11-05' }
+      ],
+      registroMagazzino: [
+        { data: '2026-11-05', articolo: 'M16', azione: 'rifornito', quantita: 6, chi: 'P07' },
+        { data: '2026-11-05', articolo: 'M16', azione: 'prelevato', quantita: 6, chi: 'P02' },
+        { data: '2026-11-11', articolo: 'M01', azione: 'prelevato', quantita: 6, chi: 'P13' }
+      ]
+    };
+  }
+
+  /* ---------- assemblaggio ---------- */
+  var P = {};
+  P.oggi = OGGI;
+  P.sede = { nome: 'C.R.I. Bal' };
+  P.fasce = FASCE;
+  P.ordineFasce = ORDINE_FASCE;
+  P.livelli = ['Supervisore', 'Responsabile di area', 'Collaboratore alto livello', 'Accesso limitato', 'Nessuno'];
+
+  function carica() {
+    var persone = costruisciPersone();
+    var us = costruisciUscite();
+    var mezzi = costruisciMezzi();
+    mezzi.forEach(function (m) { m.km = us.km[m.id]; });
+    var rg = costruisciReintegri();
+    P.persone = persone;
+    P.mezzi = mezzi;
+    P.magazzino = costruisciMagazzino();
+    P.turni = costruisciTurni(persone);
+    P.rapportini = us.rapportini;
+    P.ordini = us.ordini;
+    P.cassa = costruisciCassa();
+    P.eventi = costruisciEventi();
+    P.avvisi = costruisciAvvisi();
+    P.segnalazioni = costruisciSegnalazioni();
+    P.reintegri = rg.reintegri;
+    P.registroMagazzino = rg.registroMagazzino;
+    P.scadenzeIgnorate = [];
+  }
+
+  /* ---------- funzioni di utilità ---------- */
+  P.persona = function (id) {
+    for (var i = 0; i < P.persone.length; i++) if (P.persone[i].id === id) return P.persone[i];
+    return null;
+  };
+  P.nome = function (id) { var p = P.persona(id); return p ? p.nome + ' ' + p.cognome : '?'; };
+  P.mezzo = function (id) {
+    for (var i = 0; i < P.mezzi.length; i++) if (P.mezzi[i].id === id) return P.mezzi[i];
+    return null;
+  };
+  P.articolo = function (id) {
+    for (var i = 0; i < P.magazzino.length; i++) if (P.magazzino[i].id === id) return P.magazzino[i];
+    return null;
+  };
+  P.turniDel = function (dataIso) { return P.turni.filter(function (t) { return t.data === dataIso; }); };
+
+  // Copertura di un turno: {stato:'completo'|'parziale'|'buco', mancano, percentuale, parziali:[], testo}
+  P.copertura = function (t) {
+    var dur = durata(t), necessari = t.posti * dur, coperto = 0;
+    t.assegnati.forEach(function (a) { coperto += durata(a); });
+    var mancano = Math.max(0, Math.ceil((necessari - coperto) / dur));
+    var parz = [];
+    if (mancano > 0) {
+      var occupati = {};
+      P.turniDel(t.data).forEach(function (x) { x.assegnati.forEach(function (a) { occupati[a.persona] = true; }); });
+      P.persone.forEach(function (p) {
+        if (occupati[p.id]) return;
+        p.disponibile.forEach(function (d) {
+          if (d.data === t.data && d.fascia === t.fascia && (d.dalle !== t.dalle || d.alle !== t.alle)) {
+            parz.push({ persona: p.id, dalle: d.dalle, alle: d.alle });
+          }
+        });
+      });
+    }
+    var stato = mancano === 0 ? 'completo' : (parz.length ? 'parziale' : 'buco');
+    var testo = stato === 'completo' ? 'Coperto'
+      : stato === 'parziale' ? 'Copertura parziale · contatta ' + P.nome(parz[0].persona)
+      : 'Mancano ' + mancano + (mancano === 1 ? ' persona' : ' persone');
+    return { stato: stato, posti: t.posti, mancano: mancano, percentuale: Math.min(100, Math.round(coperto * 100 / necessari)),
+      parziali: parz, aOre: !!t.aOre, testo: testo };
+  };
+
+  // Scadenze entro N giorni (include quelle già scadute). livello: 'rosso' scaduta, 'giallo' entro 30 giorni
+  P.scadenze = function (giorni) {
+    var lim = (giorni === undefined ? 30 : giorni), r = [];
+    function aggiungi(tipo, soggetto, cosa, data, rif) {
+      var g = diff(OGGI, data);
+      if (g <= lim) r.push({ tipo: tipo, soggetto: soggetto, cosa: cosa, data: data, giorni: g,
+        livello: g < 0 ? 'rosso' : (g <= 30 ? 'giallo' : 'ok'), rif: rif });
+    }
+    P.persone.forEach(function (p) {
+      aggiungi('Persone', p.nome + ' ' + p.cognome, 'Idoneità sanitaria', p.scadenzaIdoneita, p.id);
+      p.corsi.forEach(function (c) { aggiungi('Persone', p.nome + ' ' + p.cognome, 'Corso ' + c.nome, c.scadenza, p.id); });
+    });
+    P.mezzi.forEach(function (m) {
+      for (var k in m.scadenze) aggiungi('Mezzi', m.nome, k.charAt(0).toUpperCase() + k.slice(1), m.scadenze[k], m.id);
+    });
+    P.magazzino.forEach(function (a) {
+      a.lotti.forEach(function (l) { aggiungi('Magazzino', a.nome, 'Lotto ' + l.lotto, l.scadenza, a.id); });
+    });
+    r.sort(function (a, b) { return a.giorni - b.giorni; });
+    return r;
+  };
+
+  // Articoli sotto scorta minima (magazzino) e tamponi sotto la loro scorta minima
+  P.sottoScorta = function () { return P.magazzino.filter(function (a) { return a.quantita < a.scortaMin; }); };
+  P.tamponeSottoScorta = function () { return P.magazzino.filter(function (a) { return a.tampone && a.tampone.quantita < a.tampone.scortaMin; }); };
+
+  P.reset = function () { carica(); return P; };
+  carica();
+  return P;
+})();
+
+</script>
+<script>
+/* ===================================================================
+   kit.js  -  Utility e componenti condivisi delle app C.R.I. Bal
+   JavaScript semplice (vanilla). Compatibile Chrome 87. Nessuna libreria.
+   Le funzioni sono globali: h, $, $$, ico, ICONE, tabbar, sidebar, apriSheet,
+   chiudiSheet, modale, conferma, toast, chip, semaforo, badge, campo, validaTutti,
+   formattaData, formattaOra, creaStore, Segnala, mostraCod, Indietro, qrFinto,
+   esportaCSV, stampa, Kit.avvia ...
+   =================================================================== */
+
+/* ---------- 1. Creare elementi: h() e selettori ---------- */
+// h('div', {class:'card', onclick: fn}, 'testo', altroElemento, [lista])
+function h(tag, attrs) {
+  var el = document.createElement(tag || 'div');
+  var i = 2;   // i figli cominciano dal terzo argomento
+  if (attrs && (typeof attrs !== 'object' || attrs.nodeType || Array.isArray(attrs))) { i = 1; attrs = null; }
+  else if (attrs === null || attrs === undefined) attrs = null;
+  if (attrs) {
+    Object.keys(attrs).forEach(function (k) {
+      var v = attrs[k];
+      if (v === null || v === undefined || v === false) return;
+      if (k === 'class' || k === 'classe') el.className = v;
+      else if (k === 'html') el.innerHTML = v;
+      else if (k === 'stile' || k === 'style') { if (typeof v === 'string') el.style.cssText = v; else Object.keys(v).forEach(function (s) { el.style[s] = v[s]; }); }
+      else if (k.slice(0, 2) === 'on' && typeof v === 'function') el.addEventListener(k.slice(2), v);
+      else if (k === 'value') el.value = v;
+      else if (v === true) el.setAttribute(k, '');
+      else el.setAttribute(k, v);
+    });
+  }
+  for (; i < arguments.length; i++) aggiungi(el, arguments[i]);
+  return el;
+}
+function aggiungi(el, c) {
+  if (c === null || c === undefined || c === false) return;
+  if (Array.isArray(c)) { c.forEach(function (x) { aggiungi(el, x); }); return; }
+  el.appendChild(c.nodeType ? c : document.createTextNode(String(c)));
+}
+function $(sel, radice) { return (radice || document).querySelector(sel); }
+function $$(sel, radice) { return Array.prototype.slice.call((radice || document).querySelectorAll(sel)); }
+function svuota(el) { while (el.firstChild) el.removeChild(el.firstChild); return el; }
+
+/* ---------- 2. Icone SVG inline (disegnate a mano, niente emoji) ---------- */
+function cerc(x, y, r) { return 'M' + (x - r) + ' ' + y + 'a' + r + ' ' + r + ' 0 1 0 ' + (2 * r) + ' 0a' + r + ' ' + r + ' 0 1 0 ' + (-2 * r) + ' 0'; }
+var ICONE = {};
+(function () {
+  // un nome per icona; se il disegno comincia con # è pieno, altrimenti solo contorno
+  var D = {
+    casa: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
+    calendario: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
+    persone: cerc(9, 8, 3.5) + 'M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6M16 4.6a3.5 3.5 0 010 6.8M18 14.4c2 .8 3.5 2.8 3.5 5.6',
+    persona: cerc(12, 8, 4) + 'M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7',
+    mezzo: 'M2 7h12v9H2zM14 10h4l4 3v3h-8M6 11h4M8 9v4' + cerc(7, 18, 2) + cerc(17, 18, 2),
+    magazzino: 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10',
+    soldi: cerc(12, 12, 9) + 'M14.5 9c-.5-1-1.5-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 5.5v13',
+    avviso: 'M6 17v-6a6 6 0 0112 0v6l2 2H4zM10 21h4',
+    check: 'M4 12l5 5L20 6',
+    croce: 'M5 5l14 14M19 5L5 19',
+    freccia: 'M4 12h16M14 6l6 6-6 6',
+    freccia_sx: 'M20 12H4M10 6l-6 6 6 6',
+    freccia_giu: 'M6 9l6 6 6-6',
+    piu: 'M12 5v14M5 12h14',
+    meno: 'M5 12h14',
+    cerca: cerc(11, 11, 7) + 'M16 16l5 5',
+    menu: 'M4 6h16M4 12h16M4 18h16',
+    orologio: cerc(12, 12, 9) + 'M12 7v5l3 2',
+    telefono: 'M5 3h4l2 5-2.5 1.5a11 11 0 005 5L15 12l5 2v4a2 2 0 01-2 2A16 16 0 013 5a2 2 0 012-2z',
+    allarme: 'M12 3l10 18H2zM12 10v5M12 18v.5',
+    tessera: 'M3 5h18v14H3z' + cerc(8, 11, 2) + 'M4.5 16c.5-2 6.5-2 7 0M14 9h5M14 13h5',
+    qr: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM20 14v3M14 20h3M20 20h1',
+    stampa: 'M6 9V3h12v6M6 18H3v-8h18v8h-3M6 14h12v7H6z',
+    foto: 'M3 7h4l2-3h6l2 3h4v13H3z' + cerc(12, 13, 4),
+    modifica: 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4',
+    cestino: 'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6',
+    scambio: 'M4 8h14l-3-3M20 16H6l3 3',
+    cuore: 'M12 20s-8-5-8-11a4.5 4.5 0 018-2.5A4.5 4.5 0 0120 9c0 6-8 11-8 11z',
+    chiave: cerc(8, 15, 4) + 'M11 12l9-9M16 7l3 3M14 9l2 2',
+    documento: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7',
+    grafico: 'M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-8',
+    bandiera: 'M5 21V4M5 4h13l-3 4 3 4H5',
+    sole: cerc(12, 12, 4) + 'M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
+    luna: 'M20 14A8 8 0 0110 4a8 8 0 1010 10z',
+    scadenza: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M12 13v3M12 18v.5',
+    ingranaggio: cerc(12, 12, 3) + cerc(12, 12, 7) + 'M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2 2M17 17l2 2M4.9 19.1l2-2M17 7l2-2',
+    info: cerc(12, 12, 9) + 'M12 11v6M12 7.5v.5',
+    ricarica: 'M20 12a8 8 0 10-2.5 5.8M20 5v5h-5',
+    cartella: 'M3 6h7l2 2h9v12H3z',
+    mappa: 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14',
+    pallino: '#' + cerc(12, 12, 4),
+    altro: '#' + cerc(5, 12, 1.8) + cerc(12, 12, 1.8) + cerc(19, 12, 1.8),
+    download: 'M12 4v12M6 11l6 6 6-6M4 20h16',
+    lucchetto: 'M5 11h14v10H5zM8 11V8a4 4 0 018 0v3',
+    benzina: 'M4 21V4h9v17M4 10h9M13 8l4 2v8a2 2 0 004 0v-6l-3-3M3 21h11',
+    filtro: 'M3 5h18l-7 8v6l-4 2v-8z',
+    utente_piu: cerc(10, 8, 4) + 'M2 21c0-4 3.5-6.5 8-6.5M18 8v6M15 11h6'
+  };
+  Object.keys(D).forEach(function (nome) {
+    var d = D[nome], pieno = d.charAt(0) === '#';
+    if (pieno) d = d.slice(1);
+    ICONE[nome] = '<svg viewBox="0 0 24 24" fill="' + (pieno ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="' + (pieno ? 0 : 2) +
+      '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="' + d + '"/></svg>';
+  });
+  // nomi alternativi
+  ICONE.ambulanza = ICONE.mezzo; ICONE.scatola = ICONE.magazzino; ICONE.campana = ICONE.avviso;
+  ICONE.chiudi = ICONE.croce; ICONE.cestino2 = ICONE.cestino;
+})();
+// ico('casa', 24) -> <span class="ico"> con l'icona dentro
+function ico(nome, dim) {
+  var s = h('span', { class: 'ico', html: ICONE[nome] || ICONE.pallino });
+  if (dim) s.style.setProperty('--is', dim + 'px');
+  return s;
+}
+
+/* ---------- 3. Date e ore (data finta fissa: sabato 14/11/2026) ---------- */
+var OGGI = new Date(2026, 10, 14, 12, 0, 0);
+var GIORNI = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
+var MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+function p2(n) { return (n < 10 ? '0' : '') + n; }
+function daIso(s) { if (s instanceof Date) return s; var p = String(s).split('-'); return new Date(+p[0], +p[1] - 1, +p[2], 12, 0, 0); }
+function iso(d) { d = daIso(d); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
+function aggiungiGiorni(d, n) { var x = new Date(daIso(d).getTime()); x.setDate(x.getDate() + n); return x; }
+function giorniTra(a, b) { return Math.round((daIso(b).getTime() - daIso(a).getTime()) / 86400000); }
+// stili: 'breve' 14/11/2026 · 'corta' sab 14/11 · 'giorno' sabato 14 novembre · 'lunga' sabato 14 novembre 2026
+function formattaData(d, stile) {
+  d = daIso(d);
+  var g = d.getDate(), m = d.getMonth(), a = d.getFullYear();
+  if (stile === 'corta') return GIORNI[d.getDay()].slice(0, 3) + ' ' + p2(g) + '/' + p2(m + 1);
+  if (stile === 'giorno') return GIORNI[d.getDay()] + ' ' + g + ' ' + MESI[m];
+  if (stile === 'lunga') return GIORNI[d.getDay()] + ' ' + g + ' ' + MESI[m] + ' ' + a;
+  return p2(g) + '/' + p2(m + 1) + '/' + a;
+}
+// accetta '08:30', minuti (510) o Date
+function formattaOra(x) {
+  if (x instanceof Date) return p2(x.getHours()) + ':' + p2(x.getMinutes());
+  if (typeof x === 'number') return p2(Math.floor(x / 60) % 24) + ':' + p2(x % 60);
+  return String(x).slice(0, 5);
+}
+function minutiDa(t) { var p = String(t).split(':'); return (+p[0]) * 60 + (+p[1] || 0); }
+function relativa(d) {
+  var n = giorniTra(OGGI, d);
+  if (n === 0) return 'oggi'; if (n === 1) return 'domani'; if (n === -1) return 'ieri';
+  return n > 0 ? 'tra ' + n + ' giorni' : Math.abs(n) + ' giorni fa';
+}
+function euro(n) { return (n < 0 ? '-' : '') + Math.abs(n).toFixed(2).replace('.', ',') + ' €'; }
+
+/* ---------- 4. Store minimale con subscribe ---------- */
+function creaStore(iniziale) {
+  var stato = iniziale || {}, ascoltatori = [];
+  return {
+    get: function () { return stato; },
+    // set({chiave: valore}) oppure set(function(vecchio){ return {chiave: valore}; })
+    set: function (patch) {
+      var p = typeof patch === 'function' ? patch(stato) : patch;
+      Object.keys(p || {}).forEach(function (k) { stato[k] = p[k]; });
+      ascoltatori.slice().forEach(function (f) { f(stato); });
+    },
+    subscribe: function (f) {
+      ascoltatori.push(f);
+      return function () { ascoltatori = ascoltatori.filter(function (x) { return x !== f; }); };
+    }
+  };
+}
+
+/* ---------- 5. Telefono o PC ---------- */
+function isTelefono() { return window.innerWidth < 900; }
+function sulCambioModo(fn) {
+  var mq = window.matchMedia('(min-width: 900px)');
+  var f = function () { fn(isTelefono()); };
+  if (mq.addEventListener) mq.addEventListener('change', f); else if (mq.addListener) mq.addListener(f);
+}
+
+/* ---------- 6. Torna indietro ---------- */
+var Indietro = (function () {
+  var pila = [];
+  function aggiorna() { var b = $('.top .indietro'); if (b) b.style.display = pila.length ? '' : 'none'; }
+  window.addEventListener('popstate', function () { if (pila.length) { var f = pila.pop(); aggiorna(); f(); } });
+  return {
+    // metti(funzione): ricorda come tornare indietro (es. chiudere un dettaglio)
+    metti: function (fn) { pila.push(fn); try { history.pushState({ bal: pila.length }, ''); } catch (e) { } aggiorna(); },
+    torna: function () { if (!pila.length) return false; var f = pila.pop(); aggiorna(); f(); return true; },
+    togli: function (fn) { var i = pila.lastIndexOf(fn); if (i >= 0) pila.splice(i, 1); aggiorna(); },
+    vuoto: function () { return pila.length === 0; },
+    svuota: function () { pila = []; aggiorna(); },
+    aggiorna: aggiorna
+  };
+})();
+
+/* ---------- 7. Componenti piccoli: chip, semaforo, badge ---------- */
+// tipo: 'ok' (verde) | 'warn' (giallo) | 'err' (rosso) | 'nd' (grigio)
+function chip(testo, tipo, icona) { return h('span', { class: 'chip ' + (tipo || 'nd') }, icona ? ico(icona) : null, testo); }
+// stato: 'v' verde | 'g' giallo | 'r' rosso | altro = grigio
+function semaforo(stato, etichetta) { return h('span', { class: 'sem ' + (stato || '') }, h('i'), etichetta || ''); }
+function badge(n, verde) { return n > 0 ? h('span', { class: 'badge' + (verde ? ' verde' : '') }, n > 99 ? '99+' : n) : null; }
+// scadenza -> chip: giallo entro 30 giorni, rosso se scaduta
+function chipScadenza(dataIso) {
+  var g = giorniTra(OGGI, dataIso);
+  if (g < 0) return chip('Scaduta il ' + formattaData(dataIso), 'err', 'allarme');
+  if (g <= 30) return chip('Scade ' + relativa(dataIso) + ' (' + formattaData(dataIso) + ')', 'warn', 'scadenza');
+  return chip('Valida fino al ' + formattaData(dataIso), 'ok', 'check');
+}
+// riga elenco con cerchio icona verde
+function riga(o) {
+  // o: {icona, titolo, sotto, fine (nodo), al (funzione), colore:'rosso'|'giallo'|'chiaro'|'grigio'}
+  var corpo = h('div', { class: 'corpo' }, h('div', { class: 't' }, o.titolo), o.sotto ? h('div', { class: 's' }, o.sotto) : null);
+  var fine = o.fine ? h('div', { class: 'fine' }, o.fine) : (o.al ? h('div', { class: 'fine' }, ico('freccia', 20)) : null);
+  var par = [h('span', { class: 'cerchio ' + (o.colore || '') }, ico(o.icona || 'pallino')), corpo, fine];
+  return o.al ? h('button', { class: 'riga', type: 'button', onclick: o.al }, par) : h('div', { class: 'riga' }, par);
+}
+// ricerca: campo con icona. al(testo) viene chiamata ad ogni lettera. Sul PC il tasto "/" la attiva.
+function ricerca(o) {
+  o = o || {};
+  var inp = h('input', { type: 'search', placeholder: o.segnaposto || 'Cosa vuoi fare?', 'aria-label': o.segnaposto || 'Cerca', autocomplete: 'off' });
+  inp.addEventListener('input', function () { if (o.al) o.al(inp.value); });
+  return h('label', { class: 'ricerca' }, ico('cerca'), inp, h('span', { class: 'tasto' }, '/'));
+}
+document.addEventListener('keydown', function (e) {
+  var t = e.target && e.target.tagName;
+  if (e.key === '/' && t !== 'INPUT' && t !== 'TEXTAREA' && t !== 'SELECT') {
+    var r = $('.ricerca input'); if (r) { e.preventDefault(); r.focus(); }
+  }
+  if (e.key === 'Escape') { if (_modaleAperta) _modaleAperta.chiudi(); else if (_sheetAperto) chiudiSheet(); }
+});
+
+/* ---------- 8. Barra inferiore (telefono) e barra laterale (PC) ---------- */
+// voci: [{id, icona, etichetta, badge}]. Le prime 4 restano in barra; le altre vanno in "Altro".
+function tabbar(voci, attiva, al, extra) {
+  var principali = voci.slice(0, 4);
+  var resto = voci.slice(4).concat(extra || []);
+  var nav = h('nav', { class: 'tabbar', 'aria-label': 'Menu principale' });
+  principali.forEach(function (v) {
+    nav.appendChild(h('button', { type: 'button', class: v.id === attiva ? 'attiva' : '', 'aria-label': v.etichetta, onclick: function () { al(v.id); } },
+      ico(v.icona, 26), h('span', null, v.etichetta), badge(v.badge)));
+  });
+  if (resto.length) {
+    var inAltro = resto.some(function (v) { return v.id === attiva; });
+    nav.appendChild(h('button', { type: 'button', class: inAltro ? 'attiva' : '', 'aria-label': 'Altro', onclick: function () {
+      apriSheet({ titolo: 'Altro', corpo: h('div', { class: 'lista' }, resto.map(function (v) {
+        return riga({ icona: v.icona, titolo: v.etichetta, fine: badge(v.badge), al: function () { chiudiSheet(); al(v.id); } });
+      })) });
+    } }, ico('altro', 26), h('span', null, 'Altro')));
+  }
+  return nav;
+}
+// cfg: {sede, sigla, gruppi:[{nome, voci:[{id, icona, etichetta, badge}]}], attiva, al, ricerca:true}
+function sidebar(cfg) {
+  var el = h('aside', { class: 'sidebar', 'aria-label': 'Menu laterale' },
+    h('div', { class: 'marchio' }, h('b', null, cfg.sede || 'C.R.I. Bal'), h('span', { class: 'sigla' }, cfg.sigla || '')));
+  if (cfg.ricerca) el.appendChild(ricerca({ segnaposto: 'Cosa vuoi fare?', al: cfg.alRicerca }));
+  (cfg.gruppi || []).forEach(function (g) {
+    if (g.nome) el.appendChild(h('div', { class: 'gruppo-tit' }, g.nome));
+    g.voci.forEach(function (v) {
+      el.appendChild(h('button', { type: 'button', class: 'voce' + (v.id === cfg.attiva ? ' attiva' : ''), onclick: function () { cfg.al(v.id); } },
+        ico(v.icona, 22), h('span', null, v.etichetta), badge(v.badge)));
+    });
+  });
+  return el;
+}
+
+/* ---------- 9. Pannello dettaglio (sheet): foglio dal basso su telefono, pannello a destra su PC ---------- */
+var _sheetAperto = null;
+function apriSheet(o) {
+  // o: {titolo, corpo (nodo/testo/lista), azioni:[bottoni], alChiudi}
+  var app = $('.bal-app') || document.body;
+  if (_sheetAperto) _sheetAperto.rimuovi(true);
+  var velo = h('div', { class: 'velo', onclick: function () { chiudiSheet(); } });
+  var chiudiBtn = h('button', { type: 'button', class: 'btn btn-ghost btn-icona', 'aria-label': 'Chiudi', onclick: function () { chiudiSheet(); } }, ico('croce', 24));
+  var sheet = h('section', { class: 'sheet', role: 'dialog', 'aria-label': o.titolo || 'Dettaglio' },
+    h('div', { class: 'sheet-testa' }, h('h2', null, o.titolo || ''), chiudiBtn),
+    h('div', { class: 'sheet-corpo' }, o.corpo),
+    o.azioni && o.azioni.length ? h('div', { class: 'sheet-azioni' }, o.azioni) : null);
+  document.body.appendChild(velo); document.body.appendChild(sheet);
+  app.classList.add('con-sheet');
+  var rimossa = false;
+  var back = function () { chiudiSheet(true); };
+  var s = {
+    el: sheet,
+    rimuovi: function (subito) {
+      if (rimossa) return; rimossa = true;
+      Indietro.togli(back);
+      sheet.classList.remove('aperto'); velo.classList.remove('aperto');
+      var fine = function () { if (sheet.parentNode) sheet.parentNode.removeChild(sheet); if (velo.parentNode) velo.parentNode.removeChild(velo); };
+      if (subito) fine(); else setTimeout(fine, 220);
+      app.classList.remove('con-sheet');
+      if (_sheetAperto === s) _sheetAperto = null;
+      if (o.alChiudi) o.alChiudi();
+    }
+  };
+  _sheetAperto = s;
+  Indietro.metti(back);
+  setTimeout(function () { sheet.classList.add('aperto'); velo.classList.add('aperto'); chiudiBtn.focus(); }, 20);
+  return s;
+}
+function chiudiSheet(giaInPila) { if (_sheetAperto) _sheetAperto.rimuovi(false); }
+
+/* ---------- 10. Modale, conferma, toast ---------- */
+var _modaleAperta = null;
+function modale(o) {
+  // o: {titolo, corpo, bottoni:[{testo, classe, al, chiudi}], grande}
+  if (_modaleAperta) _modaleAperta.chiudi();
+  var bott = (o.bottoni && o.bottoni.length) ? o.bottoni : [{ testo: 'Ok', classe: 'btn-primario' }];
+  var velo = h('div', { class: 'velo-modale' });
+  var m = { el: velo };
+  m.chiudi = function () { if (velo.parentNode) velo.parentNode.removeChild(velo); if (_modaleAperta === m) _modaleAperta = null; };
+  var cont = h('div', { class: 'modale' + (o.grande ? ' grande' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': o.titolo || 'Avviso' },
+    o.titolo ? h('h2', null, o.titolo) : null, o.corpo,
+    h('div', { class: 'bottoni' }, bott.map(function (b) {
+      return h('button', { type: 'button', class: 'btn ' + (b.classe || ''), onclick: function () {
+        var ok = b.al ? b.al(m) : true;
+        if (b.chiudi !== false && ok !== false) m.chiudi();
+      } }, b.testo);
+    })));
+  velo.appendChild(cont);
+  velo.addEventListener('click', function (e) { if (e.target === velo) m.chiudi(); });
+  document.body.appendChild(velo);
+  _modaleAperta = m;
+  var primo = $('button', cont); if (primo) primo.focus();
+  return m;
+}
+function conferma(testo, siFn, o) {
+  o = o || {};
+  return modale({ titolo: o.titolo || 'Sei sicuro?', corpo: h('p', null, testo), bottoni: [
+    { testo: o.si || 'Sì, conferma', classe: o.allarme ? 'btn-allarme' : 'btn-primario', al: function () { if (siFn) siFn(); } },
+    { testo: 'Annulla' }] });
+}
+var _toastT = null;
+function toast(msg, tipo, ms) {
+  var vecchio = $('.toast'); if (vecchio) vecchio.parentNode.removeChild(vecchio);
+  var t = h('div', { class: 'toast ' + (tipo || ''), role: 'status' }, msg);
+  document.body.appendChild(t);
+  clearTimeout(_toastT);
+  _toastT = setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, ms || 3000);
+  return t;
+}
+
+/* ---------- 11. Campi con validazione e messaggi che spiegano COME correggere ---------- */
+var _campoN = 0;
+function campo(o) {
+  // o: {id, etichetta, tipo:'testo'|'numero'|'data'|'ora'|'tel'|'select'|'area'|'check',
+  //     valore, obbligatorio, opzioni:[{v,t}|testo], min, max, aiuto, segnaposto, valida:function(v){return 'messaggio'|''}}
+  var id = o.id || ('campo' + (++_campoN)), tipo = o.tipo || 'testo', et = o.etichetta || '';
+  var inp;
+  if (tipo === 'select') {
+    inp = h('select', { id: id }, h('option', { value: '' }, 'Scegli...'), (o.opzioni || []).map(function (x) {
+      var v = typeof x === 'object' ? x.v : x, t = typeof x === 'object' ? x.t : x;
+      return h('option', { value: v }, t);
+    }));
+  } else if (tipo === 'area') inp = h('textarea', { id: id, placeholder: o.segnaposto || '' });
+  else if (tipo === 'check') inp = h('input', { id: id, type: 'checkbox' });
+  else {
+    var tp = tipo === 'data' ? 'date' : tipo === 'ora' ? 'time' : tipo === 'tel' ? 'tel' : 'text';
+    inp = h('input', { id: id, type: tp, placeholder: o.segnaposto || '', inputmode: tipo === 'numero' ? 'decimal' : null, autocomplete: 'off' });
+  }
+  if (o.valore !== undefined && o.valore !== null) { if (tipo === 'check') inp.checked = !!o.valore; else inp.value = o.valore; }
+  var err = h('div', { class: 'err', id: id + '-err', role: 'alert' });
+  inp.setAttribute('aria-describedby', id + '-err');
+  var el = tipo === 'check'
+    ? h('div', { class: 'campo check' }, h('label', { for: id }, inp, et), err)
+    : h('div', { class: 'campo' }, h('label', { for: id }, et, o.obbligatorio ? h('span', { class: 'obbl' }, ' (obbligatorio)') : null),
+      inp, o.aiuto ? h('div', { class: 'aiuto' }, o.aiuto) : null, err);
+  el.input = inp;
+  el.valore = function () { return tipo === 'check' ? inp.checked : inp.value.trim(); };
+  el.imposta = function (v) { if (tipo === 'check') inp.checked = !!v; else inp.value = v; };
+  el.errore = function (msg) {
+    el.classList.toggle('errore', !!msg); err.textContent = msg || '';
+    inp.setAttribute('aria-invalid', msg ? 'true' : 'false');
+  };
+  // controlla il valore e mostra un messaggio chiaro. Ritorna true se va bene.
+  el.valida = function () {
+    var v = el.valore(), msg = '';
+    if (tipo === 'check') { if (o.obbligatorio && !v) msg = 'Spunta la casella "' + et + '" per continuare.'; }
+    else if (v === '') {
+      if (o.obbligatorio) msg = tipo === 'select' ? 'Manca "' + et + '": tocca il riquadro e scegli una voce dall\'elenco.'
+        : tipo === 'data' ? 'Manca "' + et + '": tocca il riquadro e scegli il giorno dal calendario.'
+        : tipo === 'ora' ? 'Manca "' + et + '": scrivi l\'ora così, per esempio 08:30.'
+        : 'Manca "' + et + '": scrivilo nel riquadro qui sopra.';
+    } else if (tipo === 'numero') {
+      var n = parseFloat(v.replace(',', '.'));
+      if (isNaN(n) || !/^-?[0-9]+([.,][0-9]+)?$/.test(v)) msg = 'In "' + et + '" scrivi solo cifre, per esempio 120 (senza lettere né spazi).';
+      else if (o.min !== undefined && n < o.min) msg = '"' + et + '" è troppo basso: scrivi un numero da ' + o.min + (o.max !== undefined ? ' a ' + o.max : ' in su') + '.';
+      else if (o.max !== undefined && n > o.max) msg = '"' + et + '" è troppo alto: scrivi un numero ' + (o.min !== undefined ? 'da ' + o.min + ' ' : '') + 'fino a ' + o.max + '.';
+    } else if (tipo === 'tel') {
+      if (v.replace(/[^0-9]/g, '').length < 9) msg = 'Il telefono deve avere almeno 9 cifre: controlla di non aver dimenticato un numero.';
+    } else if (tipo === 'data') {
+      if (o.min && v < o.min) msg = 'La data deve essere dal ' + formattaData(o.min) + ' in poi: scegli un giorno più avanti.';
+      else if (o.max && v > o.max) msg = 'La data deve essere entro il ' + formattaData(o.max) + ': scegli un giorno prima.';
+    } else if (tipo === 'ora') {
+      if (!/^[0-9]{2}:[0-9]{2}$/.test(v)) msg = 'L\'ora non è completa: scrivila così, per esempio 08:30.';
+      else if (o.dopo) { var lim = typeof o.dopo === 'function' ? o.dopo() : o.dopo; if (lim && v <= lim) msg = '"' + et + '" deve essere dopo le ' + lim + ': scegli un\'ora più tardi.'; }
+    }
+    if (!msg && o.valida) msg = o.valida(v) || '';
+    el.errore(msg);
+    return !msg;
+  };
+  inp.addEventListener('change', function () { if (el.classList.contains('errore') || inp.value !== '') el.valida(); });
+  inp.addEventListener('input', function () { if (el.classList.contains('errore')) el.valida(); });
+  return el;
+}
+// controlla tutti i campi; porta il cursore sul primo sbagliato. Ritorna true se tutto ok.
+function validaTutti(campi) {
+  var primo = null;
+  campi.forEach(function (c) { if (!c.valida() && !primo) primo = c; });
+  if (primo) { primo.input.focus(); if (primo.scrollIntoView) primo.scrollIntoView({ block: 'center' }); }
+  return !primo;
+}
+
+/* ---------- 12. Codice schermata e "Segnala un problema" ---------- */
+var _codCorrente = '';
+function mostraCod(cod) {
+  _codCorrente = cod || '';
+  var e = $('.cod');
+  if (!e) { e = h('div', { class: 'cod', 'aria-label': 'Codice schermata' }); document.body.appendChild(e); }
+  e.textContent = _codCorrente;
+}
+var Segnala = {
+  elenco: [],   // le segnalazioni restano in memoria (si perdono ricaricando la pagina)
+  apri: function () {
+    var tipo = campo({ etichetta: 'Che cosa non va?', tipo: 'select', obbligatorio: true,
+      opzioni: ['Non capisco cosa fare', 'Una scritta è sbagliata', 'Un tasto non funziona', 'Manca qualcosa', 'Altro'] });
+    var testo = campo({ etichetta: 'Racconta in breve', tipo: 'area', obbligatorio: true, segnaposto: 'Per esempio: non trovo dove cambiare il turno' });
+    modale({ titolo: 'Segnala un problema',
+      corpo: [h('p', { class: 'sec' }, 'Schermata: ', h('b', null, _codCorrente || '-')), tipo, testo],
+      bottoni: [
+        { testo: 'Invia segnalazione', classe: 'btn-primario', al: function () {
+          if (!validaTutti([tipo, testo])) return false;
+          Segnala.elenco.push({ cod: _codCorrente, tipo: tipo.valore(), testo: testo.valore(), quando: formattaData(OGGI) });
+          toast('Segnalazione registrata (' + _codCorrente + '). Grazie!', 'ok');
+        } },
+        { testo: 'Annulla' }] });
+  },
+  esporta: function () {
+    esportaCSV('segnalazioni.csv', Segnala.elenco, ['quando', 'cod', 'tipo', 'testo']);
+  }
+};
+
+/* ---------- 13. QR finto (a quadratini, NON leggibile da nessun lettore) ---------- */
+function qrFinto(seme, n) {
+  n = n || 25;
+  var s = 0, str = String(seme || 'bal');
+  for (var i = 0; i < str.length; i++) s = (s * 31 + str.charCodeAt(i)) >>> 0;
+  function rnd() { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }
+  var d = '';
+  for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (rnd() > 0.52) d += 'M' + (x + 1) + ' ' + (y + 1) + 'h1v1h-1z';
+  // niente "occhi" agli angoli: così nessuna app lo scambia per un vero QR
+  var svg = '<svg viewBox="0 0 ' + (n + 2) + ' ' + (n + 2) + '" shape-rendering="crispEdges" role="img" aria-label="QR di prova"><path fill="#000" d="' + d + '"/></svg>';
+  return h('span', { class: 'qr' }, h('span', { html: svg }), h('div', { class: 'cap' }, 'QR DI PROVA'));
+}
+
+/* ---------- 14. Tessera volontario ---------- */
+function tessera(p, alToccare) {
+  var g = giorniTra(OGGI, p.scadenzaIdoneita);
+  var stato = g < 0 ? chip('Idoneità scaduta il ' + formattaData(p.scadenzaIdoneita), 'err', 'allarme')
+    : g <= 30 ? chip('Idoneità scade ' + relativa(p.scadenzaIdoneita), 'warn', 'scadenza')
+    : chip('Idoneità valida fino al ' + formattaData(p.scadenzaIdoneita), 'ok', 'check');
+  var qr = qrFinto(p.tessera, 17); qr.className = 'qr-mini'; $('.cap', qr).style.display = 'none';
+  var t = h('button', { type: 'button', class: 'tessera', 'aria-label': 'Apri il QR a schermo intero', onclick: alToccare || function () {
+    modale({ titolo: p.nome + ' ' + p.cognome, grande: true, corpo: [h('p', { class: 'sec' }, 'Tessera n. ' + p.tessera), qrFinto(p.tessera, 25)],
+      bottoni: [{ testo: 'Chiudi', classe: 'btn-primario' }] });
+  } },
+    h('div', { class: 'sede' }, 'C.R.I. Bal · Volontario'),
+    h('div', { class: 'nome' }, p.nome + ' ' + p.cognome),
+    h('div', { class: 'ruoli' }, p.ruoli.map(function (r) { return h('span', null, r); })),
+    h('div', { class: 'riga-t' }, h('div', null, h('div', { class: 'num' }, 'Tessera n. ' + p.tessera), h('div', { style: 'margin-top:6px' }, stato)), qr));
+  return t;
+}
+
+/* ---------- 15. Esporta CSV e stampa ---------- */
+// righe: lista di liste, oppure lista di oggetti (con colonne = nomi delle chiavi). Separatore ";" (Excel italiano).
+function esportaCSV(nomeFile, righe, colonne) {
+  var oggetti = righe.length > 0 && !Array.isArray(righe[0]);
+  var cols = colonne || (oggetti ? Object.keys(righe[0]) : null);
+  var tutte = righe.map(function (r) { return oggetti ? cols.map(function (c) { return r[c]; }) : r; });
+  if (cols) tutte.unshift(cols);   // prima riga = titoli delle colonne
+  var csv = tutte.map(function (r) {
+    return r.map(function (v) {
+      v = (v === null || v === undefined) ? '' : String(v);
+      return /[";\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+    }).join(';');
+  }).join('\r\n');
+  try {
+    var blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = h('a', { href: url, download: nomeFile || 'esportazione.csv' });
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+    toast('File "' + (nomeFile || 'esportazione.csv') + '" salvato nella cartella Download.', 'ok');
+  } catch (e) { toast('Non riesco a salvare il file su questo PC.', 'err'); }
+  return csv;
+}
+function stampa() { try { window.print(); } catch (e) { toast('La stampa non è disponibile qui.', 'err'); } }
+
+/* ---------- 16. Avvio dell'app: costruisce lo scheletro della pagina ---------- */
+var Kit = {
+  cfg: null, nav: null, ruolo: 'volontario',
+  // Kit.avvia({sigla:'TUR', titolo:'Turni', sede:'C.R.I. Bal', cod:'TUR-1'})
+  avvia: function (cfg) {
+    Kit.cfg = cfg;
+    var indietro = h('button', { type: 'button', class: 'indietro', 'aria-label': 'Torna indietro', style: 'display:none', onclick: function () { Indietro.torna(); } }, ico('freccia_sx', 26));
+    var app = h('div', { class: 'bal-app' },
+      h('aside', { class: 'sidebar' }),
+      h('div', { class: 'col' },
+        h('div', { class: 'testa' },
+          h('div', { class: 'prova' }, 'DATI DI PROVA',
+            h('span', { class: 'prova-ext' }, h('span', { class: 'prova-testo' }, '14/11/2026 · '), h('label', { class: 'prova-et', for: 'vedi-come' }, 'Vedi come:'),
+              (function () {
+                var ruoli = cfg.ruoli || [{ id: 'volontario', nome: 'Volontario' }, { id: 'responsabile', nome: 'Responsabile' }, { id: 'supervisore', nome: 'Supervisore' }];
+                Kit.ruolo = cfg.ruolo || ruoli[0].id;
+                var sel = h('select', { class: 'prova-sel', id: 'vedi-come', onchange: function () { Kit.ruolo = sel.value; if (cfg.alRuolo) cfg.alRuolo(Kit.ruolo); } },
+                  ruoli.map(function (r) { return h('option', { value: r.id }, r.nome); }));
+                sel.value = Kit.ruolo; return sel;
+              })(),
+              h('button', { type: 'button', class: 'prova-btn', 'data-no-test': '1', onclick: function () { try { PORTALE.reset(); } catch (e) {} if (cfg.alRicomincia) cfg.alRicomincia(); else location.reload(); } }, 'Ricomincia'))),
+          h('header', { class: 'top' }, indietro,
+            h('div', { class: 'marchio' }, h('b', null, cfg.sede || 'C.R.I. Bal')),
+            h('span', { class: 'sigla' }, cfg.sigla || ''),
+            h('h1', { class: 'tit', id: 'titolo-app' }, cfg.titolo || ''),
+            h('div', { class: 'az', id: 'azioni-app' }))),
+        h('main', { class: 'main', id: 'main' })),
+      h('nav', { class: 'tabbar' }));
+    document.body.appendChild(app);
+    document.body.appendChild(h('button', { type: 'button', class: 'segnala', onclick: Segnala.apri }, ico('bandiera'), 'Segnala un problema'));
+    mostraCod(cfg.cod || (cfg.sigla + '-1'));
+    return $('#main');
+  },
+  titolo: function (t) { var e = $('#titolo-app'); if (e) e.textContent = t; },
+  azioni: function (nodi) { var e = $('#azioni-app'); if (e) { svuota(e); aggiungi(e, nodi); } },
+  // mette il contenuto nella zona principale
+  render: function (contenuto) { var m = $('#main'); svuota(m); aggiungi(m, contenuto); window.scrollTo(0, 0); return m; },
+  // Kit.navigazione({gruppi:[{nome, voci:[...]}], tab:['casa','persone'], attiva:'casa', al:function(id){...}})
+  // Le voci in "tab" (max 4) vanno nella barra in basso, le altre in "Altro". Sul PC si vede la barra laterale.
+  navigazione: function (cfg) {
+    Kit.nav = cfg;
+    var tutte = []; cfg.gruppi.forEach(function (g) { g.voci.forEach(function (v) { tutte.push(v); }); });
+    var inTab = (cfg.tab || tutte.slice(0, 4).map(function (v) { return v.id; })).slice(0, 4);
+    var voceTab = inTab.map(function (id) { return tutte.filter(function (v) { return v.id === id; })[0]; });
+    var altre = tutte.filter(function (v) { return inTab.indexOf(v.id) < 0; });
+    var vai = function (id) { cfg.attiva = id; Kit.navigazione(cfg); cfg.al(id); };
+    var vecchiaT = $('.tabbar'), vecchiaS = $('.sidebar');
+    vecchiaT.parentNode.replaceChild(tabbar(voceTab, cfg.attiva, vai, altre), vecchiaT);
+    vecchiaS.parentNode.replaceChild(sidebar({ sede: Kit.cfg.sede, sigla: Kit.cfg.sigla, gruppi: cfg.gruppi, attiva: cfg.attiva, al: vai,
+      ricerca: cfg.ricerca !== false, alRicerca: cfg.alRicerca }), vecchiaS);
+  },
+  vai: function (id) { if (Kit.nav) { Kit.nav.attiva = id; Kit.navigazione(Kit.nav); Kit.nav.al(id); } }
+};
+
+</script>
+<script>
+var AUT_VERSIONE = 'SCELTA';
+var AUT_STATI = ['Nuovo', 'Preso in carico', 'In officina', 'Risolto'];   // come V1: 4 stati del guasto
+
+/* =====================================================================
+   AUT - Autoparco: parte COMUNE a V1 e V2 (dati, regole, moduli, componenti)
+   Le due versioni differiscono nelle schermate (v1.js / v2.js), non nelle regole.
+   Prima di questo file la versione definisce: AUT_VERSIONE ('V1'|'V2') e AUT_STATI (elenco stati dei guasti).
+   ===================================================================== */
+var P = PORTALE;
+var OGGI_ISO = iso(OGGI);                       // '2026-11-14' (data fissa di prova)
+var NOMI_APP = { TUR: 'Turni', USC: 'Uscite', CAS: 'Cassa', SED: 'Sede', MAG: 'Magazzino', PER: 'Persone', EVE: 'Eventi', VOL: 'Il mio portale' };
+var PERSONE_PROVA = { volontario: 'P03', responsabile: 'P05', supervisore: 'P01' };   // chi sei in prova
+var TIPI_SCAD = [
+  { k: 'assicurazione', n: 'Assicurazione', ic: 'documento', ge: 'a' },
+  { k: 'revisione', n: 'Revisione', ic: 'ingranaggio', ge: 'a' },
+  { k: 'bollo', n: 'Bollo', ic: 'soldi', ge: 'o' },
+  { k: 'tagliando', n: 'Tagliando', ic: 'modifica', ge: 'o' }
+];
+var ULTIMO_STATO = AUT_STATI[AUT_STATI.length - 1];
+var S = null;                                   // lo stato dell'app (tutto in memoria)
+var ricarica = function () { };                 // la versione la ridefinisce: ridisegna la schermata aperta
+
+/* ---------- piccole utilità ---------- */
+function dim(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }   // 84.277
+function lit(n) { return (Math.round(n * 10) / 10).toFixed(1).replace('.', ','); }          // 35,2
+function isResp() { return Kit.ruolo === 'responsabile' || Kit.ruolo === 'supervisore'; }
+function isSup() { return Kit.ruolo === 'supervisore'; }
+function io() { return P.persona(PERSONE_PROVA[Kit.ruolo] || 'P03'); }
+function nomeIo() { return io().nome + ' ' + io().cognome; }
+function logga(cosa) { S.registro.unshift({ quando: formattaData(OGGI), chi: nomeIo(), cosa: cosa }); }   // registro attività (lo vedono solo i Supervisori)
+function aggiungiAnno(d, n) { var x = daIso(d); return iso(new Date(x.getFullYear() + n, x.getMonth(), x.getDate(), 12)); }
+function meseDi(dataIso) { return String(dataIso).slice(0, 7); }
+function nomeMese(ym) { var p = ym.split('-'); var n = MESI[+p[1] - 1]; return n.charAt(0).toUpperCase() + n.slice(1) + ' ' + p[0]; }
+function mesePiu(ym, n) { var p = ym.split('-'); var d = new Date(+p[0], +p[1] - 1 + n, 1, 12); return d.getFullYear() + '-' + p2(d.getMonth() + 1); }
+function giorniTesto(g) { return g === 0 ? 'oggi' : g === 1 ? 'domani' : 'tra ' + g + ' giorni'; }
+
+/* ---------- avviso "In questa prova: apre la app X" ---------- */
+function vaiApp(sigla, cod) {
+  modale({ titolo: 'In questa prova', corpo: h('p', null, 'In questa prova: apre la app ' + (NOMI_APP[sigla] || sigla) + ' (schermata ' + cod + ')'),
+    bottoni: [{ testo: 'Ho capito', classe: 'btn-primario' }] });
+}
+function linkApp(testo, sigla, cod) {
+  return h('button', { type: 'button', class: 'btn btn-ghost link-app', onclick: function () { vaiApp(sigla, cod); } }, testo, ico('freccia', 20));
+}
+function prov(testo) { return h('div', { class: 'prov-riga' }, h('span', { class: 'prov' }, 'PROVVISORIO'), 'Da confermare: ' + testo); }
+
+/* ---------- Copia per WhatsApp (mostra il testo e lo copia) ---------- */
+function copiaWhatsApp(testo) {
+  var area = h('textarea', { readonly: true, id: 'testo-wa', style: 'width:100%;min-height:150px;font-size:17px;padding:10px;border:2px solid var(--campo-bordo);border-radius:10px' });
+  area.value = testo;
+  modale({ titolo: 'Copia per WhatsApp', corpo: [h('p', { class: 'sec' }, 'Qui sotto c\'è il messaggio già scritto. Tocca "Copia" e incollalo in WhatsApp.'), h('div', { class: 'campo' }, h('label', { for: 'testo-wa' }, 'Messaggio da copiare'), area)],
+    bottoni: [
+      { testo: 'Copia', classe: 'btn-primario', al: function () {
+        var ok = false;
+        try { area.select(); ok = document.execCommand('copy'); } catch (e) { ok = false; }
+        toast(ok ? 'Messaggio copiato: ora incollalo in WhatsApp.' : 'Non riesco a copiare da solo: tieni premuto sul testo e scegli Copia.', ok ? 'ok' : 'err');
+        return false;
+      } },
+      { testo: 'Chiudi' }] });
+}
+
+/* ---------- Dati finti dell'autoparco ---------- */
+function inizializza() {
+  // le scadenze dei mezzi vivono nel portale: le sistemo per le prove (A1 verde, A2 assicurazione tra 6 giorni, Doblò fermo)
+  var sc = {
+    'A1': { assicurazione: '2027-03-02', revisione: '2027-02-04', bollo: '2027-01-31', tagliando: '2027-01-15' },
+    'A2': { assicurazione: '2026-11-20', revisione: '2027-05-10', bollo: '2026-12-31', tagliando: '2027-02-20' },
+    'Doblò': { assicurazione: '2027-06-18', revisione: '2027-09-09', bollo: '2027-11-10', tagliando: '2026-11-25' }
+  };
+  P.mezzi.forEach(function (m) { m.scadenze = {}; Object.keys(sc[m.id]).forEach(function (k) { m.scadenze[k] = sc[m.id][k]; }); });
+  var mappa = function (s4) {   // V1 ha 4 stati; V2 ne ha 3
+    if (AUT_STATI.length === 4) return s4;
+    return s4 === 'Nuovo' || s4 === 'Preso in carico' ? AUT_STATI[0] : s4 === 'In officina' ? AUT_STATI[1] : AUT_STATI[2];
+  };
+  var n = 0;
+  S = {
+    note: { 'A1': 'Chiavi di scorta nell\'armadietto della sede.', 'A2': 'Ducato: attenzione al pedale del freno, fare vedere in officina.', 'Doblò': '' },
+    fermi: [
+      { id: 'F1', mezzo: 'Doblò', motivo: 'in officina per tagliando e luce interna', tipo: 'Officina', dal: '2026-11-25', al: '2026-11-25', da: 'P05', attivo: true },
+      { id: 'F4', mezzo: 'A2', motivo: 'controllo freni', tipo: 'Guasto', dal: '2026-11-13', al: '', da: 'P05', attivo: true },
+      { id: 'F2', mezzo: 'A2', motivo: 'controllo impianto elettrico', tipo: 'Guasto', dal: '2026-11-04', al: '2026-11-06', da: 'P05', attivo: false, sbloccatoIl: '2026-11-06', sbloccatoDa: 'P05' },
+      { id: 'F3', mezzo: 'A2', motivo: 'cambio gomme invernali (officina prenotata)', tipo: 'Officina', dal: '2026-11-26', al: '2026-11-26', da: 'P05', attivo: true }
+    ],
+    guasti: [
+      { id: 'G1', mezzo: 'A2', preset: 'Freni o gomme', testo: 'Rumore dal freno anteriore a fine turno', autore: 'P13', data: '2026-11-13', stato: mappa('Nuovo'), foto: false, rientro: '' },
+      { id: 'G4', mezzo: 'A2', preset: 'Luci o frecce', testo: 'Luce della targa spenta', autore: 'P20', data: '2026-11-11', stato: mappa('Preso in carico'), foto: true, rientro: '' },
+      { id: 'G2', mezzo: 'Doblò', preset: 'Luci o frecce', testo: 'La luce interna non si accende', autore: 'P16', data: '2026-11-08', stato: mappa('Preso in carico'), foto: false, rientro: '' },
+      { id: 'G3', mezzo: 'A1', preset: 'Altro', testo: 'Il tergicristallo destro fa rumore', autore: 'P05', data: '2026-11-02', stato: mappa('Risolto'), foto: false, rientro: '' }
+    ],
+    interventi: [
+      { id: 'I1', data: '2026-01-20', mezzo: 'A2', officina: 'Officina Brianza Auto', cosa: 'Cambio pastiglie freni', costo: 286.50, km: 59870 },
+      { id: 'I2', data: '2026-02-12', mezzo: 'A1', officina: 'Officina Brianza Auto', cosa: 'Tagliando e filtri', costo: 412.00, km: 80350 },
+      { id: 'I3', data: '2026-03-05', mezzo: 'Doblò', officina: 'Gommista Redaelli', cosa: 'Cambio gomme (4 stagionali)', costo: 320.00, km: 36200 },
+      { id: 'I4', data: '2026-04-18', mezzo: 'A1', officina: 'Elettrauto Villa', cosa: 'Cambio batteria', costo: 168.90, km: 81620 },
+      { id: 'I5', data: '2026-06-10', mezzo: 'Doblò', officina: 'Centro revisioni', cosa: 'Revisione', costo: 79.02, km: 37050 },
+      { id: 'I6', data: '2026-07-22', mezzo: 'A2', officina: 'Officina Brianza Auto', cosa: 'Tagliando e cinghia', costo: 585.00, km: 60400 },
+      { id: 'I7', data: '2026-09-14', mezzo: 'A1', officina: 'Officina Brianza Auto', cosa: 'Sostituzione tergicristalli', costo: 38.00, km: 82600 },
+      { id: 'I8', data: '2026-10-08', mezzo: 'A1', officina: 'Officina Brianza Auto', cosa: 'Cambio olio e filtro', costo: 96.00, km: 83750 }
+    ],
+    carb: [],
+    danni: [
+      { id: 'D1', mezzo: 'A1', x: 148, y: 262, tipo: 'Graffio', nota: 'Portello posteriore destro, graffio lungo', foto: false, data: '2026-10-21', autore: 'P13', riparato: false },
+      { id: 'D2', mezzo: 'Doblò', x: 40, y: 120, tipo: 'Ammaccatura', nota: 'Fiancata sinistra, piccola ammaccatura', foto: true, data: '2026-11-03', autore: 'P24', riparato: false }
+    ],
+    registro: [
+      { quando: '14/11/2026', chi: 'Davide Fumagalli', cosa: 'Ha spostato il fermo del Doblò al 25/11 (tagliando e luce interna)' },
+      { quando: '13/11/2026', chi: 'Davide Fumagalli', cosa: 'Ha messo fermo A2 (controllo freni)' },
+      { quando: '12/11/2026', chi: 'Davide Fumagalli', cosa: 'Ha messo fermo Doblò (in officina per tagliando e luce interna)' },
+      { quando: '06/11/2026', chi: 'Davide Fumagalli', cosa: 'Ha tolto il fermo ad A2' }
+    ],
+    contatore: 100
+  };
+  // righe carburante: [mezzo, data, km, litri, euro, chi]
+  [['A1', '2026-09-05', 83150, 40.0, 71.20, 'P01'], ['A1', '2026-09-19', 83420, 38.5, 68.70, 'P05'], ['A1', '2026-10-03', 83700, 40.0, 71.40, 'P01'],
+   ['A1', '2026-10-17', 83980, 40.0, 72.00, 'P13'], ['A1', '2026-10-25', 84100, 38.0, 71.40, 'P02'], ['A1', '2026-10-31', 84165, 26.0, 48.90, 'P02'], ['A1', '2026-11-07', 84220, 8.0, 15.10, 'P13'],
+   ['A1', '2026-11-13', 84027, 14.0, 26.40, 'P01'],
+   ['A2', '2026-09-30', 60880, 36.0, 66.50, 'P05'], ['A2', '2026-10-14', 61170, 35.0, 64.60, 'P20'], ['A2', '2026-10-28', 61392, 27.0, 49.90, 'P11'],
+   ['A2', '2026-11-04', 61453, 10.0, 18.50, 'P17'],
+   ['Doblò', '2026-10-01', 37890, 26.0, 48.90, 'P24'], ['Doblò', '2026-10-15', 38120, 24.0, 46.80, 'P24'], ['Doblò', '2026-11-10', 38339, 24.0, 46.80, 'P16']
+  ].forEach(function (r) { S.carb.push({ id: 'C' + (++n), n: n, mezzo: r[0], data: r[1], km: r[2], litri: r[3], euro: r[4], chi: r[5], confermata: false }); });
+  sincronizza();
+}
+function sincronizza() { P.mezzi.forEach(function (m) { m.stato = fermoAttivo(m.id) ? 'bloccato' : 'disponibile'; }); }
+
+/* ---------- Regole: scadenze, fermi, stato del mezzo ---------- */
+function scadenzeMezzo(m) {
+  return TIPI_SCAD.map(function (t) {
+    var d = m.scadenze[t.k], g = giorniTra(OGGI, d);
+    return { k: t.k, n: t.n, ic: t.ic, ge: t.ge, data: d, giorni: g, liv: g < 0 ? 'rosso' : g <= 30 ? 'giallo' : 'ok', mezzo: m.id };
+  });
+}
+function testoScad(s) {   // "scaduta da 4 giorni" / "scade tra 6 giorni"
+  if (s.giorni < 0) return 'scadut' + s.ge + ' da ' + (-s.giorni) + (s.giorni === -1 ? ' giorno' : ' giorni');
+  if (s.giorni === 0) return 'scade oggi';
+  return 'scade ' + giorniTesto(s.giorni);
+}
+function chipScad(s) {
+  if (s.liv === 'rosso') return chip(testoScad(s), 'err', 'allarme');
+  if (s.liv === 'giallo') return chip(testoScad(s), 'warn', 'scadenza');
+  return chip('A posto fino al ' + formattaData(s.data), 'ok', 'check');
+}
+function prossimaScad(m) { return scadenzeMezzo(m).slice().sort(function (a, b) { return a.giorni - b.giorni; })[0]; }
+function fermoAttivo(id) { for (var i = 0; i < S.fermi.length; i++) { var f = S.fermi[i]; if (f.attivo && f.mezzo === id && f.dal <= OGGI_ISO) return f; } return null; }
+function fermiPrenotati(id) { return S.fermi.filter(function (f) { return f.attivo && f.mezzo === id && f.dal > OGGI_ISO; }); }
+function guastiAperti(id) { return S.guasti.filter(function (g) { return (!id || g.mezzo === id) && g.stato !== ULTIMO_STATO; }); }
+// Non proposto in Turni e Uscite: mezzo fermo, oppure assicurazione o revisione scaduta (bollo e tagliando: solo avviso)
+function scadutaGrave(m) { return scadenzeMezzo(m).filter(function (s) { return s.liv === 'rosso' && (s.k === 'assicurazione' || s.k === 'revisione'); })[0] || null; }
+function motivoNonProposto(m) {
+  var f = fermoAttivo(m.id); if (f) return 'è fermo';
+  var s = scadutaGrave(m); return s ? s.n.toLowerCase() + ' ' + testoScad(s) : '';
+}
+function mezziProposti() { return P.mezzi.filter(function (m) { return !motivoNonProposto(m); }); }
+function statoMezzo(m) {
+  var motivi = [], liv = 'v', f = fermoAttivo(m.id), sc = scadenzeMezzo(m);
+  if (f) { liv = 'r'; motivi.push('Fermo: ' + f.motivo + (f.al ? ' (rientro previsto ' + formattaData(f.al, 'corta') + ')' : '')); }
+  sc.forEach(function (s) { if (s.liv === 'rosso') { liv = 'r'; motivi.push(s.n + ' ' + testoScad(s)); } });
+  sc.forEach(function (s) { if (s.liv === 'giallo') { if (liv === 'v') liv = 'g'; motivi.push(s.n + ' ' + testoScad(s)); } });
+  if (!f && scadutaGrave(m)) motivi.push('Non proposto in Turni e Uscite: ' + scadutaGrave(m).n.toLowerCase() + ' scaduta');
+  var ga = guastiAperti(m.id).length;
+  if (ga) { if (liv === 'v') liv = 'g'; motivi.push(ga + (ga === 1 ? ' segnalazione da seguire' : ' segnalazioni da seguire')); }
+  var parola = f ? 'Fermo' : liv === 'r' ? 'Non in regola' : liv === 'g' ? 'Da vedere' : 'Pronto';
+  return { liv: liv, parola: parola, motivi: motivi, fermo: f, icona: liv === 'v' ? 'check' : liv === 'g' ? 'avviso' : 'allarme' };
+}
+function semMezzo(m) { var s = statoMezzo(m); return semaforo(s.liv, s.parola.charAt(0) + s.parola.slice(1).toLowerCase()); }
+function numRossi() { return P.mezzi.filter(function (m) { return statoMezzo(m).liv === 'r'; }).length; }
+
+/* ---------- Carburante: controlli km e consumo ---------- */
+function analisiCarb(id) {
+  var righe = S.carb.filter(function (r) { return r.mezzo === id; }).sort(function (a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : a.n - b.n; });
+  var ultimo = null, out = [];
+  righe.forEach(function (r) {
+    var o = { r: r, flag: false, ultimoKm: ultimo, consumo: null, diff: 0 };
+    if (ultimo !== null && r.km < ultimo && !r.confermata) o.flag = true;            // km più basso dell'ultimo: da controllare
+    else {
+      if (ultimo !== null && r.km > ultimo && r.litri > 0 && !r.confermata) { o.diff = r.km - ultimo; o.consumo = o.diff / r.litri; }
+      ultimo = r.km;
+    }
+    out.push(o);
+  });
+  return out;
+}
+function mediaMese(id, ym) {   // km per litro del mese (null se mancano dati)
+  var d = 0, l = 0;
+  analisiCarb(id).forEach(function (o) { if (meseDi(o.r.data) === ym && o.consumo !== null) { d += o.diff; l += o.r.litri; } });
+  return l > 0 ? d / l : null;
+}
+function caloConsumo(id, ym) {   // {prec, cur, perc} se il consumo è calato oltre il 20%
+  var cur = mediaMese(id, ym), prec = mediaMese(id, mesePiu(ym, -1));
+  if (cur === null || prec === null) return null;
+  var perc = Math.round((prec - cur) * 100 / prec);
+  return perc > 20 ? { prec: prec, cur: cur, perc: perc } : null;
+}
+function msgKm(o, oggi) {
+  return 'Il km ' + (oggi ? 'di oggi' : 'del ' + formattaData(o.r.data, 'corta')) + ' (' + dim(o.r.km) + ') è minore dell\'ultimo (' + dim(o.ultimoKm) + '): controlla.';
+}
+function ultimoRifornimento(id) { var a = analisiCarb(id); return a.length ? a[a.length - 1].r : null; }
+
+/* ---------- Componenti ---------- */
+// scelta del mezzo con bottoni grandi: {valore, conTutti, al}
+function sceltaMezzo(opt) {
+  var val = opt.valore || (opt.conTutti || opt.nessuno ? '' : P.mezzi[0].id), box = h('div', { class: 'scelte' });
+  var el = { nodo: box, valore: function () { return val; }, imposta: function (v) { val = v; disegna(); } };
+  function disegna() {
+    svuota(box);
+    var voci = (opt.conTutti ? [{ id: '', nome: 'Tutti' }] : []).concat(P.mezzi.map(function (m) { return { id: m.id, nome: m.nome, m: m }; }));
+    voci.forEach(function (v) {
+      box.appendChild(h('button', { type: 'button', class: 'scelta' + (v.id === val ? ' sel' : ''), 'aria-pressed': v.id === val ? 'true' : 'false',
+        onclick: function () { val = v.id; disegna(); if (opt.al) opt.al(val); } },
+        v.m && opt.conStato ? h('span', { class: 'pallino ' + statoMezzo(v.m).liv }) : null, v.nome));
+    });
+  }
+  disegna();
+  return el;
+}
+function chipStatoMezzo(m) { var s = statoMezzo(m); return chip(s.parola.charAt(0) + s.parola.slice(1).toLowerCase(), s.liv === 'v' ? 'ok' : s.liv === 'g' ? 'warn' : 'err', s.icona); }
+function nomeDi(id) { return id ? P.nome(id) : '-'; }
+
+/* ---------- Azioni (cambiano lo stato in memoria e si vede subito) ---------- */
+// "Ho rinnovato": nuova data di scadenza
+function formRinnovo(mezzoId, k, dopo) {
+  var m = P.mezzo(mezzoId), t = TIPI_SCAD.filter(function (x) { return x.k === k; })[0], att = m.scadenze[k];
+  var d = campo({ etichetta: 'Nuova scadenza di ' + t.n.toLowerCase(), tipo: 'data', obbligatorio: true, valore: aggiungiAnno(att, 1), min: iso(aggiungiGiorni(att, 1)),
+    aiuto: 'Scadenza attuale: ' + formattaData(att) + '. Scrivi la data nuova che c\'è sul documento.' });
+  modale({ titolo: m.nome + ': ' + t.n + ' rinnovat' + t.ge, corpo: [d], bottoni: [
+    { testo: 'Salva', classe: 'btn-primario', al: function () {
+      if (!d.valida()) return false;
+      m.scadenze[k] = d.valore(); logga('Ha rinnovato ' + t.n.toLowerCase() + ' di ' + m.nome + ' (nuova scadenza ' + formattaData(d.valore()) + ')');
+      toast(t.n + ' di ' + m.nome + ' rinnovat' + t.ge + ' fino al ' + formattaData(d.valore()) + '.', 'ok'); ricarica();
+    } }, { testo: 'Annulla' }] });
+}
+// "Metti fermo"
+function formFermo(preId, dopo) {
+  var liberi = P.mezzi.filter(function (m) { return !fermoAttivo(m.id); });
+  var mez = campo({ etichetta: 'Quale mezzo si ferma?', tipo: 'select', obbligatorio: true, opzioni: P.mezzi.map(function (m) { return { v: m.id, t: m.nome + ' (' + m.targa + ')' }; }) });
+  if (preId) mez.imposta(preId);
+  var tipo = campo({ etichetta: 'Perché si ferma?', tipo: 'select', obbligatorio: true, opzioni: ['Guasto', 'Revisione', 'Officina'] });
+  var mot = campo({ etichetta: 'Scrivi il motivo in breve', tipo: 'testo', segnaposto: 'in officina per freni',
+    valida: function (v) { return v ? '' : 'Manca il motivo del fermo: scrivi per esempio "in officina per freni".'; } });
+  var dal = campo({ etichetta: 'Fermo dal', tipo: 'data', obbligatorio: true, valore: OGGI_ISO });
+  var al = campo({ etichetta: 'Rientro previsto (facoltativo)', tipo: 'data', aiuto: 'Se non lo sai, lascialo vuoto: lo puoi scrivere dopo.',
+    valida: function (v) { return v && dal.valore() && v < dal.valore() ? 'Il rientro (' + formattaData(v) + ') è prima dell\'inizio del fermo: scegli un giorno uguale o dopo il ' + formattaData(dal.valore()) + '.' : ''; } });
+  if (liberi.length === 0) { toast('Tutti i mezzi sono già fermi: per cambiare uno, toglilo prima dal fermo.', 'err'); return; }
+  modale({ titolo: 'Metti fermo un mezzo', corpo: [mez, tipo, mot, dal, al, prov('il blocco lo può mettere solo il Responsabile autoparco, o anche il capo equipaggio?')], bottoni: [
+    { testo: 'Conferma il fermo', classe: 'btn-primario', al: function () {
+      if (!validaTutti([mez, tipo, mot, dal, al])) return false;
+      var id = mez.valore(), m = P.mezzo(id);
+      if (fermoAttivo(id)) { mez.errore(m.nome + ' è già fermo dal ' + formattaData(fermoAttivo(id).dal) + ': scegli un altro mezzo oppure togli prima il fermo.'); mez.input.focus(); return false; }
+      S.contatore++;
+      S.fermi.push({ id: 'F' + S.contatore, mezzo: id, motivo: mot.valore(), tipo: tipo.valore(), dal: dal.valore(), al: al.valore(), da: PERSONE_PROVA[Kit.ruolo], attivo: true });
+      sincronizza(); logga('Ha messo fermo ' + m.nome + ' (' + mot.valore() + ')');
+      var subito = dal.valore() <= OGGI_ISO;
+      ricarica();
+      modale({ titolo: m.nome + (subito ? ' ora è fermo' : ' è in fermo programmato'), corpo: [
+        h('p', null, subito ? 'Da adesso ' + m.nome + ' non compare più tra i mezzi di Turni (TUR) e di Uscite (USC): nessuno lo può assegnare per sbaglio.'
+          : m.nome + ' si fermerà il ' + formattaData(dal.valore(), 'giorno') + '. Fino a quel giorno resta disponibile.'),
+        h('p', { class: 'sec' }, 'Il Responsabile autoparco ha ricevuto un avviso (prova). Lo sblocco lo può fare solo il Responsabile autoparco.'),
+        h('p', { class: 'sec' }, 'Controlla i turni già assegnati su ' + m.nome + ': li vede il Responsabile turni in Turni (TUR).')],
+        bottoni: [{ testo: 'Ho capito', classe: 'btn-primario' }] });
+    } }, { testo: 'Annulla' }] });
+}
+function togliFermo(id) {
+  var m = P.mezzo(id), f = fermoAttivo(id);
+  if (!f) return;
+  conferma(m.nome + ' tornerà disponibile e comparirà di nuovo in Turni e Uscite. Vuoi togliere il fermo?', function () {
+    f.attivo = false; f.sbloccatoIl = OGGI_ISO; f.sbloccatoDa = PERSONE_PROVA[Kit.ruolo]; sincronizza();
+    logga('Ha tolto il fermo a ' + m.nome); var mp = motivoNonProposto(m); toast(mp ? m.nome + ' non è più fermo, ma resta non proposto: ' + mp + '.' : m.nome + ' è di nuovo disponibile in Turni e Uscite.', mp ? '' : 'ok'); ricarica();
+  }, { titolo: 'Togli il fermo a ' + m.nome, si: 'Sì, togli il fermo' });
+}
+function bottoneFermo(m) {
+  if (!isResp()) return null;
+  if (fermoAttivo(m.id)) return h('button', { type: 'button', class: 'btn btn-primario', onclick: function () { togliFermo(m.id); } }, ico('check'), 'Togli il fermo');
+  return h('button', { type: 'button', class: 'btn', onclick: function () { formFermo(m.id); } }, ico('allarme'), 'Metti fermo');
+}
+// Cosa vedono Turni e Uscite: i mezzi fermi non vengono proposti
+function cardEffetti() {
+  var righe = P.mezzi.map(function (m) {
+    var mp = motivoNonProposto(m);
+    return h('div', { class: 'riga-flex mb' }, h('b', { style: 'min-width:64px' }, m.nome),
+      mp ? chip('Non proposto: ' + mp, 'err', 'allarme') : chip('Proposto', 'ok', 'check'));
+  });
+  var prop = mezziProposti().map(function (m) { return m.nome; });
+  return h('div', { class: 'card blocco' }, h('h3', null, ico('mezzo'), 'Mezzi proposti in Turni e Uscite'),
+    h('p', { class: 'sec' }, prop.length ? 'Turni e Uscite propongono solo: ' + prop.join(', ') + '.' : 'Nessun mezzo è disponibile per Turni e Uscite.'),
+    righe, h('p', { class: 'sec piccolo' }, 'I turni già assegnati su un mezzo fermo restano: li vede il Responsabile turni in Turni (TUR).'), h('div', { class: 'riga-flex' }, linkApp('Turni: mezzi ammessi', 'TUR', 'TUR-5'), linkApp('Uscite: nuova uscita', 'USC', 'USC-2')));
+}
+function cardRegistro() {
+  if (!isSup()) return null;
+  return h('div', { class: 'card blocco' }, h('h3', null, ico('lucchetto'), 'Registro attività'), h('p', { class: 'sec piccolo' }, 'Lo vedono solo i Supervisori.'),
+    h('div', { class: 'lista' }, S.registro.slice(0, 8).map(function (r) { return riga({ icona: 'documento', colore: 'chiaro', titolo: r.cosa, sotto: r.quando + ' · ' + r.chi }); })));
+}
+// Guasti
+function testoWhatsApp(g) {
+  var m = P.mezzo(g.mezzo);
+  return 'Ciao, il mezzo ' + m.nome + ' (' + m.targa + ') ha un problema: ' + g.testo + '. Segnalato da ' + P.nome(g.autore) + ' il ' + formattaData(g.data) + '. Puoi dargli un\'occhiata? Grazie. C.R.I. Bal';
+}
+function segnalaGuasto(mezzoId, preset, testo) {
+  S.contatore++;
+  var g = { id: 'G' + S.contatore, mezzo: mezzoId, preset: preset, testo: testo, autore: PERSONE_PROVA[Kit.ruolo], data: OGGI_ISO, stato: AUT_STATI[0], foto: false, rientro: '' };
+  S.guasti.unshift(g); logga('Ha segnalato un guasto su ' + mezzoId + ' (' + testo + ')'); ricarica();
+  return g;
+}
+function avanzaGuasto(g) {
+  var i = AUT_STATI.indexOf(g.stato);
+  if (i >= AUT_STATI.length - 1) return;
+  g.stato = AUT_STATI[i + 1];
+  logga('Guasto di ' + g.mezzo + ' (' + g.testo + '): ora "' + g.stato + '"');
+  toast('Fatto: ' + g.mezzo + ' · "' + g.testo + '" ora è "' + g.stato + '".', 'ok'); ricarica();
+}
+function chipStatoGuasto(g) {
+  var i = AUT_STATI.indexOf(g.stato), ult = i === AUT_STATI.length - 1;
+  return chip(g.stato, ult ? 'nd' : i === 0 ? 'warn' : 'ok', ult ? 'check' : i === 0 ? 'allarme' : 'ingranaggio');
+}
+function bottoneAvanza(g) {
+  var i = AUT_STATI.indexOf(g.stato);
+  if (!isResp() || i >= AUT_STATI.length - 1) return null;
+  return h('button', { type: 'button', class: 'btn btn-primario', onclick: function () { avanzaGuasto(g); } }, ico('freccia'), 'Passa a: ' + AUT_STATI[i + 1]);
+}
+function dettaglioGuasto(g) {
+  var m = P.mezzo(g.mezzo);
+  return h('div', null,
+    h('div', { class: 'riga-flex mb' }, chipStatoGuasto(g), chip(m.nome + ' · ' + m.targa, 'nd', 'mezzo')),
+    h('dl', { class: 'dl' },
+      h('div', null, h('dt', null, 'Problema'), h('dd', null, g.testo)),
+      h('div', null, h('dt', null, 'Segnalato da'), h('dd', null, nomeDi(g.autore))),
+      h('div', null, h('dt', null, 'Giorno'), h('dd', null, formattaData(g.data))),
+      h('div', null, h('dt', null, 'Foto'), h('dd', null, g.foto ? 'Sì (finta)' : 'Nessuna')),
+      h('div', null, h('dt', null, 'Rientro previsto'), h('dd', null, g.rientro ? formattaData(g.rientro) : 'Da definire'))));
+}
+// Nuovo intervento in officina
+function formIntervento(preId) {
+  var mez = campo({ etichetta: 'Mezzo', tipo: 'select', obbligatorio: true, opzioni: P.mezzi.map(function (m) { return { v: m.id, t: m.nome + ' (' + m.targa + ')' }; }) });
+  if (preId) mez.imposta(preId);
+  var data = campo({ etichetta: 'Giorno dell\'intervento', tipo: 'data', obbligatorio: true, valore: OGGI_ISO, max: OGGI_ISO });
+  var off = campo({ etichetta: 'Officina', tipo: 'testo', obbligatorio: true, segnaposto: 'Officina Brianza Auto' });
+  var cosa = campo({ etichetta: 'Cosa è stato fatto', tipo: 'testo', obbligatorio: true, segnaposto: 'Cambio olio e filtro' });
+  var costo = campo({ etichetta: 'Costo in euro', tipo: 'numero', obbligatorio: true, min: 0, max: 20000, aiuto: 'Scrivi solo le cifre, per esempio 96,50.' });
+  var km = campo({ etichetta: 'Km del mezzo', tipo: 'numero', obbligatorio: true, min: 1, max: 500000 });
+  modale({ titolo: 'Nuovo intervento', corpo: [mez, data, off, cosa, costo, km, prov('il costo va in Cassa (CAS) in automatico?')], bottoni: [
+    { testo: 'Salva', classe: 'btn-primario', al: function () {
+      if (!validaTutti([mez, data, off, cosa, costo, km])) return false;
+      var c = parseFloat(costo.valore().replace(',', '.')); S.contatore++;
+      S.interventi.push({ id: 'I' + S.contatore, data: data.valore(), mezzo: mez.valore(), officina: off.valore(), cosa: cosa.valore(), costo: c, km: parseFloat(km.valore().replace(',', '.')) });
+      logga('Ha registrato un intervento su ' + mez.valore() + ' (' + cosa.valore() + ', ' + euro(c) + ')');
+      toast('Intervento registrato. Il costo (' + euro(c) + ') va in Cassa (prova).', 'ok'); ricarica();
+    } }, { testo: 'Annulla' }] });
+}
+function totaleAnno(anno) { var t = 0; S.interventi.forEach(function (i) { if (i.data.slice(0, 4) === String(anno)) t += i.costo; }); return t; }
+// Nuova riga della scheda carburante (a mano)
+function formCarb(mezzoId, prefill) {
+  prefill = prefill || {};
+  var mez = campo({ etichetta: 'Mezzo', tipo: 'select', obbligatorio: true, opzioni: P.mezzi.map(function (m) { return { v: m.id, t: m.nome + ' (' + m.targa + ')' }; }) });
+  mez.imposta(prefill.mezzo || mezzoId || P.mezzi[0].id);
+  var data = campo({ etichetta: 'Giorno', tipo: 'data', obbligatorio: true, valore: prefill.data || OGGI_ISO, max: OGGI_ISO });
+  var km = campo({ etichetta: 'Km sul contachilometri', tipo: 'numero', obbligatorio: true, min: 1, max: 500000, valore: prefill.km || '', aiuto: 'Scrivi solo le cifre, senza punti: per esempio 84300.' });
+  var litri = campo({ etichetta: 'Litri', tipo: 'numero', obbligatorio: true, min: 1, max: 150, valore: prefill.litri || '' });
+  var euroC = campo({ etichetta: 'Euro pagati', tipo: 'numero', obbligatorio: true, min: 1, max: 400, valore: prefill.euro || '' });
+  var chi = campo({ etichetta: 'Chi ha fatto rifornimento', tipo: 'select', obbligatorio: true, opzioni: P.persone.filter(function (p) { return !p.dipendente; }).map(function (p) { return { v: p.id, t: p.nome + ' ' + p.cognome }; }) });
+  chi.imposta(prefill.chi || PERSONE_PROVA[Kit.ruolo]);
+  function salva(conferma) {
+    var id = mez.valore(), r = { id: '', n: 0, mezzo: id, data: data.valore(), km: parseFloat(km.valore().replace(',', '.')), litri: parseFloat(litri.valore().replace(',', '.')), euro: parseFloat(euroC.valore().replace(',', '.')), chi: chi.valore(), confermata: false };
+    S.contatore++; r.n = S.contatore; r.id = 'C' + r.n; S.carb.push(r);
+    logga('Ha aggiunto un rifornimento di ' + id + ' (' + lit(r.litri) + ' litri, km ' + dim(r.km) + ')');
+    toast('Rifornimento aggiunto alla scheda di ' + nomeMese(meseDi(r.data)) + '.', 'ok'); ricarica();
+  }
+  modale({ titolo: 'Nuovo rifornimento', corpo: [mez, data, km, litri, euroC, chi], bottoni: [
+    { testo: 'Salva', classe: 'btn-primario', al: function (m) {
+      if (!validaTutti([mez, data, km, litri, euroC, chi])) return false;
+      var id = mez.valore(), ym = meseDi(data.valore());
+      var inMese = S.carb.filter(function (r) { return r.mezzo === id && meseDi(r.data) === ym; }).length;
+      if (inMese >= 20) { mez.errore('La scheda di ' + nomeMese(ym).toLowerCase() + ' di ' + id + ' è piena (20 righe): chiudi questa scheda e scrivi il rifornimento nel mese dopo.'); mez.input.focus(); return false; }
+      var kmN = parseFloat(km.valore().replace(',', '.')), ultimo = null;
+      analisiCarb(id).forEach(function (o) { if (!o.flag && o.r.data <= data.valore()) ultimo = o.r.km; });
+      if (ultimo !== null && kmN < ultimo) {
+        var vals = { mezzo: id, data: data.valore(), km: km.valore(), litri: litri.valore(), euro: euroC.valore(), chi: chi.valore() };
+        modale({ titolo: 'Controlla i km', corpo: [h('p', null, 'Il km di oggi (' + dim(kmN) + ') è minore dell\'ultimo (' + dim(ultimo) + '): controlla.'),
+          h('p', { class: 'sec' }, 'Se hai sbagliato a scrivere, tocca "Correggi". Se è giusto così (per esempio contachilometri cambiato), tocca "Salva lo stesso": la riga resta segnata da controllare.')],
+          bottoni: [{ testo: 'Salva lo stesso', classe: 'btn-primario', al: function () { salva(); } },
+            { testo: 'Correggi', al: function () { formCarb(mezzoId, vals); } }] });
+        return false;
+      }
+      salva();
+    } }, { testo: 'Annulla' }] });
+}
+function correggiKm(o) {
+  var km = campo({ etichetta: 'Km giusto del ' + formattaData(o.r.data), tipo: 'numero', obbligatorio: true, min: 1, max: 500000, valore: String(o.r.km), aiuto: 'L\'ultimo km a posto era ' + dim(o.ultimoKm) + ': il nuovo deve essere più alto.',
+    valida: function (v) { return parseFloat(v.replace(',', '.')) < o.ultimoKm ? 'Il km deve essere almeno ' + dim(o.ultimoKm) + ' (quello della riga prima): controlla le cifre.' : ''; } });
+  modale({ titolo: 'Correggi il km', corpo: [km], bottoni: [
+    { testo: 'Salva', classe: 'btn-primario', al: function () { if (!km.valida()) return false; o.r.km = parseFloat(km.valore().replace(',', '.')); logga('Ha corretto il km di una riga carburante di ' + o.r.mezzo); toast('Km corretto: l\'avviso è sparito.', 'ok'); ricarica(); } },
+    { testo: 'Annulla' }] });
+}
+function accettaKm(o) {
+  conferma('La riga del ' + formattaData(o.r.data) + ' resterà com\'è (km ' + dim(o.r.km) + ') e non verrà più segnalata. Confermi che è giusta?', function () {
+    o.r.confermata = true; logga('Ha confermato la riga carburante di ' + o.r.mezzo + ' del ' + formattaData(o.r.data)); toast('Riga confermata: l\'avviso è tolto.', 'ok'); ricarica();
+  }, { titolo: 'È giusto così?', si: 'Sì, è giusta' });
+}
+// Righe della tabella carburante: lista di {mezzo, o}. Su telefono ogni riga diventa una scheda.
+function tabellaCarb(elenco, conMezzo) {
+  var cols = ['Giorno'].concat(conMezzo ? ['Mezzo'] : []).concat(['Km', 'Litri', 'Euro', 'Chi', 'Controllo']);
+  var tab = h('table', { class: 'tab tab-schede' }, h('thead', null, h('tr', null, cols.map(function (c) { return h('th', null, c); }))),
+    h('tbody', null, elenco.map(function (e) {
+      var o = e.o, r = o.r;
+      var ctrl = o.flag ? h('span', null, chip('Controlla', 'warn', 'allarme')) : r.confermata ? chip('Confermata', 'nd', 'check')
+        : o.consumo !== null ? h('span', { class: 'sec' }, lit(o.consumo) + ' km/l') : h('span', { class: 'sec' }, '-');
+      var tds = [h('td', { 'data-label': 'Giorno' }, formattaData(r.data, 'corta'))];
+      if (conMezzo) tds.push(h('td', { 'data-label': 'Mezzo' }, r.mezzo));
+      tds.push(h('td', { 'data-label': 'Km' }, dim(r.km)), h('td', { 'data-label': 'Litri' }, lit(r.litri)), h('td', { 'data-label': 'Euro' }, euro(r.euro)),
+        h('td', { 'data-label': 'Chi' }, nomeDi(r.chi)), h('td', { 'data-label': 'Controllo' }, ctrl));
+      return h('tr', { class: o.flag ? 'riga-warn' : '' }, tds);
+    })));
+  return h('div', { class: 'tab-scorri' }, tab);
+}
+function avvisiKm(elenco) {   // un riquadro giallo per ogni riga con km incoerente
+  return elenco.filter(function (e) { return e.o.flag; }).map(function (e) {
+    return h('div', { class: 'card card-avviso' }, h('div', { class: 'riga-flex' }, ico('allarme', 24), h('b', null, e.mezzo + ': km da controllare')),
+      h('p', { class: 'mt' }, msgKm(e.o, false)),
+      isResp() ? h('div', { class: 'gruppo-btn' }, h('button', { type: 'button', class: 'btn btn-primario', onclick: function () { correggiKm(e.o); } }, ico('modifica'), 'Correggi il km'),
+        h('button', { type: 'button', class: 'btn', onclick: function () { accettaKm(e.o); } }, 'È giusto così')) : null);
+  });
+}
+function riquadroConsumo(id, ym) {
+  var cur = mediaMese(id, ym), calo = caloConsumo(id, ym), prec = mediaMese(id, mesePiu(ym, -1));
+  var nodi = [h('div', { class: 'riga-flex' }, ico('benzina', 24), h('b', null, id + ': consumo medio di ' + nomeMese(ym).split(' ')[0].toLowerCase() + ' ')),
+    h('div', { class: 'kpi mt' }, h('div', { class: 'num' }, cur === null ? '-' : lit(cur) + ' km/l'),
+      h('div', { class: 'etic' }, cur === null ? 'Servono almeno due rifornimenti nel mese per calcolarlo.' : (prec !== null ? 'Mese prima: ' + lit(prec) + ' km/l' : 'Mese prima: non ci sono dati')))];
+  if (calo) nodi.push(h('p', { class: 'mt forte' }, 'Il consumo è calato del ' + calo.perc + '% rispetto al mese prima (' + lit(calo.cur) + ' contro ' + lit(calo.prec) + ' km/l): fai controllare il mezzo.'));
+  return h('div', { class: 'card ' + (calo ? 'card-avviso' : '') }, nodi);
+}
+function formDannoNodo(mezzoId, x, y, onOk) {
+  var zona = zonaDanno(mezzoId, x, y);
+  var tipo = campo({ etichetta: 'Che tipo di danno è?', tipo: 'select', obbligatorio: true, opzioni: ['Graffio', 'Ammaccatura', 'Vetro o faro rotto', 'Altro'] });
+  var nota = campo({ etichetta: 'Nota (facoltativa)', tipo: 'area', segnaposto: 'Per esempio: lo sportello si chiude male' });
+  var foto = campo({ etichetta: 'Ho fatto una foto (finta, in prova)', tipo: 'check' });
+  modale({ titolo: 'Danno sul mezzo ' + mezzoId, corpo: [h('p', { class: 'sec' }, 'Punto toccato: ', h('b', null, zona)), tipo, nota, foto], bottoni: [
+    { testo: 'Salva il danno', classe: 'btn-primario', al: function () {
+      if (!tipo.valida()) { tipo.input.focus(); return false; }
+      S.contatore++;
+      S.danni.push({ id: 'D' + S.contatore, mezzo: mezzoId, x: x, y: y, tipo: tipo.valore(), nota: nota.valore() || zona, foto: foto.valore(), data: OGGI_ISO, autore: PERSONE_PROVA[Kit.ruolo], riparato: false });
+      logga('Ha segnato un danno su ' + mezzoId + ' (' + tipo.valore() + ', ' + zona + ')');
+      toast('Danno segnato sul disegno di ' + mezzoId + '.', 'ok'); ricarica();
+    } }, { testo: 'Annulla' }] });
+}
+/* ---------- Disegno danni (vista dall'alto, un disegno per tipo di mezzo) ---------- */
+function geometria(mezzoId) { return mezzoId === 'Doblò' ? { w: 200, h: 330, tipo: 'Doblò', cab: 92 } : { w: 200, h: 390, tipo: 'Ambulanza', cab: 100 }; }
+function zonaDanno(mezzoId, x, y) {
+  var g = geometria(mezzoId);
+  if (y < g.cab * 0.55) return 'Davanti (cofano e parabrezza)';
+  if (y > g.h - 40) return 'Dietro (portelloni)';
+  if (x < 70) return 'Lato sinistro';
+  if (x > 130) return 'Lato destro';
+  return y < g.cab + 10 ? 'Cabina' : 'Tetto';
+}
+function svgMezzo(mezzoId, danni) {
+  var g = geometria(mezzoId), w = g.w, hh = g.h, c = g.cab;
+  var s = '<svg viewBox="0 0 ' + w + ' ' + hh + '" role="img" aria-label="Disegno del mezzo ' + mezzoId + ' visto dall\'alto">';
+  s += '<text x="100" y="16" text-anchor="middle" font-size="12" font-weight="700" fill="#5B6560">DAVANTI</text>';
+  s += '<text x="100" y="' + (hh - 6) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#5B6560">DIETRO</text>';
+  [[30, c * 0.35], [30, hh - 90], [150, c * 0.35], [150, hh - 90]].forEach(function (r) { s += '<rect x="' + r[0] + '" y="' + (r[1] + 18) + '" width="20" height="50" rx="5" fill="#1F2A26"/>'; });
+  s += '<rect x="40" y="26" width="120" height="' + (hh - 52) + '" rx="22" fill="#FFFFFF" stroke="#1F2A26" stroke-width="3"/>';
+  s += '<rect x="48" y="40" width="104" height="' + (c - 24) + '" rx="12" fill="#E3F1EA" stroke="#1F2A26" stroke-width="2"/>';        // cabina e parabrezza
+  s += '<line x1="40" y1="' + (c + 20) + '" x2="160" y2="' + (c + 20) + '" stroke="#1F2A26" stroke-width="2"/>';
+  if (g.tipo === 'Ambulanza') { s += '<rect x="86" y="' + (c + 60) + '" width="28" height="8" fill="#B3131B"/><rect x="92" y="' + (c + 50) + '" width="16" height="28" fill="#B3131B"/>'; s += '<rect x="68" y="' + (hh - 70) + '" width="64" height="30" rx="4" fill="none" stroke="#5B6560" stroke-width="2" stroke-dasharray="5 4"/>'; }
+  else s += '<rect x="64" y="' + (hh - 90) + '" width="72" height="40" rx="4" fill="none" stroke="#5B6560" stroke-width="2" stroke-dasharray="5 4"/>';
+  s += '<rect x="22" y="' + (c - 4) + '" width="16" height="10" rx="3" fill="#1F2A26"/><rect x="162" y="' + (c - 4) + '" width="16" height="10" rx="3" fill="#1F2A26"/>';   // specchietti
+  var n = 0;
+  danni.forEach(function (d) {
+    n++;
+    s += '<g><circle cx="' + d.x + '" cy="' + d.y + '" r="13" fill="' + (d.riparato ? '#5B6560' : '#8F5208') + '" stroke="#fff" stroke-width="2"/><text x="' + d.x + '" y="' + (d.y + 5) + '" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">' + n + '</text></g>';
+  });
+  return s + '</svg>';
+}
+function disegnoDanni(mezzoId) {
+  var g = geometria(mezzoId), elenco = S.danni.filter(function (d) { return d.mezzo === mezzoId; });
+  var box = h('div', { class: 'disegno', role: 'group', 'aria-label': 'Tocca il disegno dove c\'è il danno', html: svgMezzo(mezzoId, elenco) });
+  box.addEventListener('click', function (e) {
+    var svg = box.querySelector('svg'), r = svg.getBoundingClientRect();
+    var x = Math.round((e.clientX - r.left) / r.width * g.w), y = Math.round((e.clientY - r.top) / r.height * g.h);
+    if (x < 20 || x > 180 || y < 24 || y > g.h - 20) { toast('Tocca sopra il disegno del mezzo, dove c\'è il danno.', 'err'); return; }
+    formDannoNodo(mezzoId, x, y);
+  });
+  var lista = elenco.length ? h('div', { class: 'lista' }, elenco.map(function (d, i) {
+    return riga({ icona: 'pallino', colore: d.riparato ? 'grigio' : 'giallo', titolo: (i + 1) + ' · ' + d.tipo + (d.riparato ? ' (riparato)' : ''), sotto: zonaDanno(mezzoId, d.x, d.y) + ' · ' + d.nota + (d.foto ? ' · con foto' : '') + ' · ' + formattaData(d.data, 'corta'),
+      fine: !d.riparato && isResp() ? h('button', { type: 'button', class: 'btn', onclick: function () {
+        conferma('Segni il danno ' + (i + 1) + ' come riparato? Resta sul disegno in grigio, non viene cancellato.', function () { d.riparato = true; logga('Danno su ' + mezzoId + ' segnato come riparato'); toast('Danno segnato come riparato.', 'ok'); ricarica(); }, { si: 'Sì, riparato' });
+      } }, 'Riparato') : null });
+  })) : h('div', { class: 'card card-verde' }, h('b', null, 'Nessun danno segnato su ' + mezzoId + '.'), h('div', { class: 'sec' }, 'Se ne vedi uno, tocca il disegno nel punto giusto.'));
+  return h('div', null, h('p', { class: 'avanti' }, 'Disegno per ' + g.tipo.toLowerCase() + ': tocca il punto dove c\'è il danno.'), box, lista);
+}
+/* ---------- Pezzi della scheda mezzo (usati da V1 e V2) ---------- */
+function dlRiga(t, v) { return h('div', null, h('dt', null, t), h('dd', null, v)); }
+function bloccoIdent(m) {
+  return h('div', { class: 'card blocco' }, h('h3', null, ico('mezzo'), 'Identificazione'),
+    h('dl', { class: 'dl' }, dlRiga('Targa', h('span', { class: 'mono' }, m.targa)), dlRiga('Tipo', m.tipo), dlRiga('Telaio', 'ZFA 000' + (m.id === 'Doblò' ? '263' : m.id === 'A2' ? '250' : '244') + ' (finto)'),
+      dlRiga('Alimentazione', m.alimentazione), dlRiga('Posti', String(m.posti)), dlRiga('Equipaggio minimo', m.id === 'Doblò' ? '2 (dialisi anche con 1 persona)' : '3 + 4° facoltativo (anche tirocinante)'), dlRiga('Sigla radio', m.siglaRadio)),
+    prov('la sigla radio (oggi "da inserire")'));
+}
+function bloccoKm(m, apriCarb) {
+  var ur = ultimoRifornimento(m.id), ym = '2026-11', cm = mediaMese(m.id, ym), cp = mediaMese(m.id, '2026-10');
+  return h('div', { class: 'card blocco' }, h('h3', null, ico('benzina'), 'Km e carburante'),
+    h('dl', { class: 'dl' }, dlRiga('Km attuali', dim(m.km)), dlRiga('Ultimo rifornimento', ur ? formattaData(ur.data, 'corta') + ' · ' + lit(ur.litri) + ' litri' : '-'),
+      dlRiga('Consumo medio', (cm !== null ? lit(cm) : cp !== null ? lit(cp) : '-') + ' km/l')),
+    apriCarb ? h('button', { type: 'button', class: 'btn', onclick: apriCarb }, 'Apri la scheda carburante') : null);
+}
+function bloccoNote(m) {
+  var area = campo({ etichetta: 'Note del responsabile', tipo: 'area', valore: S.note[m.id] || '', segnaposto: 'Scrivi qui cose utili su questo mezzo' });
+  if (!isResp()) return null;
+  return h('div', { class: 'card blocco' }, h('h3', null, ico('modifica'), 'Note'), area,
+    h('button', { type: 'button', class: 'btn', onclick: function () { S.note[m.id] = area.valore(); logga('Ha aggiornato le note di ' + m.nome); toast('Note salvate.', 'ok'); } }, 'Salva le note'));
+}
+function bloccoSegnalazioni(m, apri) {
+  var ga = guastiAperti(m.id);
+  return h('div', { class: 'card blocco' }, h('h3', null, ico('allarme'), 'Segnalazioni aperte'),
+    ga.length ? h('div', { class: 'lista' }, ga.map(function (g) { return riga({ icona: 'allarme', colore: 'giallo', titolo: g.testo, sotto: formattaData(g.data, 'corta') + ' · ' + nomeDi(g.autore), fine: chipStatoGuasto(g), al: apri ? function () { apri(g); } : null }); }))
+      : h('p', { class: 'sec' }, 'Nessuna segnalazione aperta.'));
+}
+function bloccoUscite(m) {
+  var u = P.rapportini.filter(function (r) { return r.mezzo === m.id; }).slice(-5).reverse();
+  return h('div', { class: 'card blocco' }, h('h3', null, ico('calendario'), 'Ultime uscite'),
+    u.length ? h('div', { class: 'lista' }, u.map(function (r) { return riga({ icona: 'mezzo', colore: 'chiaro', titolo: formattaData(r.data, 'corta') + ' · ' + (r.kmArrivo - r.kmPartenza) + ' km', sotto: r.tipoServizio + ' · capo equipaggio ' + P.nome(r.capo) }); })) : h('p', { class: 'sec' }, 'Nessuna uscita.'),
+    linkApp('Foglio uscite', 'USC', 'USC-5 · 46a'));
+}
+function bloccoManut(m, apriTutte) {
+  var v = S.interventi.filter(function (i) { return i.mezzo === m.id; }).sort(function (a, b) { return a.data < b.data ? 1 : -1; });
+  return h('div', { class: 'card blocco' }, h('h3', null, ico('ingranaggio'), 'Manutenzioni'),
+    v.length ? h('div', { class: 'lista' }, v.slice(0, 3).map(function (i) { return riga({ icona: 'ingranaggio', colore: 'chiaro', titolo: i.cosa, sotto: formattaData(i.data) + ' · ' + i.officina, fine: h('b', null, euro(i.costo)) }); })) : h('p', { class: 'sec' }, 'Nessun intervento.'),
+    apriTutte ? h('button', { type: 'button', class: 'btn', onclick: apriTutte }, 'Tutte le manutenzioni') : null);
+}
+function bloccoMateriale(m) {
+  var sotto = P.tamponeSottoScorta(), rein = P.reintegri.filter(function (r) { return r.stato !== 'rifornito'; });
+  var corpo = m.id === 'Doblò' ? h('p', { class: 'sec' }, 'Il Doblò non porta materiale sanitario.') : [
+    h('p', { class: 'sec piccolo' }, 'Tampone (dal Magazzino): articoli sotto il minimo.'),
+    sotto.length ? h('div', { class: 'lista' }, sotto.map(function (a) { return riga({ icona: 'magazzino', colore: 'giallo', titolo: a.nome, sotto: 'In tampone ' + a.tampone.quantita + ' · minimo ' + a.tampone.scortaMin, fine: chip('Sotto il minimo', 'warn') }); })) : h('p', { class: 'sec' }, 'Il tampone è a posto.'),
+    h('p', { class: 'sec piccolo forte mt' }, 'Reintegri in corso (dalla checklist)'),
+    rein.length ? h('div', { class: 'lista' }, rein.map(function (r) { var a = P.articolo(r.articolo); return riga({ icona: 'magazzino', colore: 'chiaro', titolo: a ? a.nome : r.articolo, sotto: 'Quantità ' + r.quantita + ' · chiesto da ' + nomeDi(r.richiestoDa) + ' · ' + formattaData(r.data, 'corta'), fine: chip(r.stato.charAt(0).toUpperCase() + r.stato.slice(1), r.stato === 'da portare' ? 'warn' : 'ok') }); })) : h('p', { class: 'sec' }, 'Nessun reintegro in corso.'),
+    h('p', { class: 'sec piccolo' }, 'Il reintegro della checklist fa scendere il tampone, non il magazzino principale.')];
+  return h('div', { class: 'card blocco' }, h('h3', null, ico('magazzino'), 'Materiale a bordo'), corpo,
+    h('p', { class: 'sec piccolo' }, 'Solo da leggere: si cambia nel Magazzino.'), prov('quali articoli mostrare a bordo (dati dal Magazzino)'), linkApp('Magazzino: tampone', 'MAG', 'MAG-3 · 28a'));
+}
+// riga di una scadenza con tasto "Ho rinnovato"
+function rigaScadenza(s) {
+  return h('div', { class: 'card blocco' }, h('div', { class: 'riga-flex' }, h('span', { class: 'cerchio ' + (s.liv === 'rosso' ? 'rosso' : s.liv === 'giallo' ? 'giallo' : '') }, ico(s.ic)), h('div', { style: 'flex:1;min-width:0' }, h('b', null, s.n), h('div', { class: 'sec' }, 'Scadenza ' + formattaData(s.data)))),
+    h('div', { class: 'mt' }, chipScad(s)),
+    s.liv !== 'ok' && s.giorni < 7 && s.giorni >= 0 ? h('div', { class: 'forte mt' }, 'Attenzione: ' + testoScad(s) + '.') : null,
+    isResp() ? h('div', { class: 'mt' }, h('button', { type: 'button', class: 'btn btn-primario', onclick: function () { formRinnovo(s.mezzo, s.k); } }, ico('check'), 'Ho rinnovato')) : null);
+}
+function noteScadenze() {
+  return [h('div', { class: 'prov-riga' }, ico('avviso', 18), ' Avviso a 30 e a 7 giorni dalla scadenza: arriva al Responsabile autoparco (notifica).'),
+    prov('il tagliando solo a data, o anche ogni 15.000 km?'), prov('gli avvisi di scadenza arrivano anche al Supervisore, o solo al Responsabile autoparco?')];
+}
+function sceltaVolontari() { return null; }
+inizializza();
+
+/* =====================================================================
+   AUT SCELTA - V1 "Il semaforo dei mezzi" + l'Agenda delle scadenze di V2 (telefono prima)
+   Schermate di V1 (stessi codici): AUT-1 Semaforo, AUT-2 Scheda mezzo, AUT-2a Scadenze, AUT-3 Carburante, AUT-4 Guasti,
+              AUT-4a Segnala un guasto, AUT-5 Interventi, AUT-6 Disegno danni, AUT-7 Fermo mezzo
+   Aggiunte: AUT-8 Agenda (elenco per periodo), AUT-8a Agenda: il mese (telefono: elenco per giorno; PC: calendario),
+              AUT-8b Dettaglio di una voce dell'agenda
+   ===================================================================== */
+var vistaCorrente = null, codiceVista = 'AUT-1', dettaglioAperto = null, tokSheet = 0, navAttiva = 'mezzi';
+var carbMezzo = 'A1', carbMese = '2026-11', filtroGuasti = '', interMezzo = '', danniMezzo = 'A1';
+var segnala = { mezzo: '', fatto: null, altro: false };
+var agFiltro = '', agVista = '', meseCal = '2026-11', voceSel = '', giornoSel = '', pannelloEl = null;
+
+function vista(fn, codice, titolo) { vistaCorrente = fn; codiceVista = codice; mostraCod(codice); if (titolo) Kit.titolo(titolo); }
+
+Kit.avvia({ sigla: 'AUT', titolo: 'Autoparco', cod: 'AUT-1', ruolo: 'responsabile',
+  ruoli: [{ id: 'volontario', nome: 'Volontario' }, { id: 'responsabile', nome: 'Responsabile autoparco' }, { id: 'supervisore', nome: 'Supervisore' }],
+  alRuolo: function () { riparti(); },
+  alRicomincia: function () { inizializza(); segnala = { mezzo: '', fatto: null, altro: false }; riparti(); } });
+
+// (solo per questa versione) la riga con un chip lo mette sotto il testo; i filtri sanno quante scelte hanno
+var _rigaKit = riga;
+riga = function (o) {
+  var el = _rigaKit(o);
+  if (o && o.fine && o.fine.querySelector) {
+    var sotto = o.fine.classList.contains('chip') || o.fine.classList.contains('btn') || o.fine.querySelector('.chip, .btn');
+    el.classList.add(sotto ? 'con-chip' : 'con-fine');
+  }
+  return el;
+};
+var _sceltaMezzoComune = sceltaMezzo;
+sceltaMezzo = function (opt) { var el = _sceltaMezzoComune(opt); el.nodo.classList.add('n' + el.nodo.children.length); return el; };
+(function () {   // fascia DATI DI PROVA: il testo della data si può nascondere su telefono
+  var pe = $('.prova-ext');
+  if (pe && pe.firstChild && pe.firstChild.nodeType === 3) pe.replaceChild(h('span', { class: 'prova-testo' }, pe.firstChild.textContent), pe.firstChild);
+})();
+
+/* ---------- navigazione ---------- */
+function homeRuolo() { return isResp() ? 'mezzi' : 'segnala'; }
+function vociNav() {
+  if (!isResp()) return { gruppi: [{ nome: 'Cosa vuoi fare?', voci: [{ id: 'segnala', icona: 'allarme', etichetta: 'Segnala guasto' }, { id: 'danni', icona: 'mezzo', etichetta: 'Disegno danni' }] }], tab: ['segnala', 'danni'] };
+  return { gruppi: [
+    { nome: 'Mezzi', voci: [{ id: 'mezzi', icona: 'mezzo', etichetta: 'Mezzi', badge: numRossi() }, { id: 'agenda', icona: 'calendario', etichetta: 'Agenda' }] },
+    { nome: 'Da seguire', voci: [{ id: 'guasti', icona: 'allarme', etichetta: 'Guasti' }, { id: 'fermi', icona: 'lucchetto', etichetta: 'Fermo mezzo' }] },
+    { nome: 'Carte e costi', voci: [{ id: 'carburante', icona: 'benzina', etichetta: 'Carburante' }, { id: 'interventi', icona: 'ingranaggio', etichetta: 'Interventi' }] },
+    { nome: 'Altro', voci: [{ id: 'danni', icona: 'modifica', etichetta: 'Disegno danni' }] }], tab: ['mezzi', 'agenda', 'carburante'] };   // 3 voci + Altro (Guasti, Fermo mezzo, Interventi, Disegno danni)
+}
+function nav() {
+  var v = vociNav();
+  Kit.navigazione({ gruppi: v.gruppi, tab: v.tab, attiva: navAttiva, ricerca: false, al: function (id) { navAttiva = id; mostra(id); } });
+}
+function mostra(id) {
+  if (_sheetAperto) chiudiSheet();
+  dettaglioAperto = null; Indietro.svuota();
+  if (id === 'segnala') segnala = { mezzo: '', fatto: null, altro: false };
+  SCHERMATE[id]();
+}
+function riparti() { chiudiSheet(); dettaglioAperto = null; Indietro.svuota(); navAttiva = homeRuolo(); nav(); mostra(navAttiva); }
+ricarica = function () {
+  var y = window.pageYOffset; nav();
+  if (vistaCorrente) vistaCorrente();
+  if (dettaglioAperto && (!isTelefono() || dettaglioAperto.foglio)) aggiornaPannello();
+  window.scrollTo(0, y);
+};
+function aggiornaPannello() {
+  var corpo = $('.sheet .sheet-corpo'); if (!corpo || !dettaglioAperto) return;
+  var st = corpo.scrollTop; svuota(corpo); aggiungi(corpo, dettaglioAperto.costruisci()); corpo.scrollTop = st;
+}
+// foglio dal basso (telefono) o pannello a destra (PC) per le voci dell'agenda
+function apriPannello(codice, titolo, costruisci) {
+  dettaglioAperto = { cod: codice, titolo: titolo, costruisci: costruisci, foglio: true };
+  var tok = ++tokSheet;
+  apriSheet({ titolo: titolo, corpo: costruisci(), alChiudi: function () { if (tok === tokSheet) { dettaglioAperto = null; mostraCod(codiceVista); } } });
+  mostraCod(codice);
+}
+// Dettaglio: su PC pannello a destra, su telefono pagina intera con freccia indietro
+function apriDettaglio(codice, titolo, costruisci) {
+  if (isTelefono()) {
+    var prec = vistaCorrente, precCod = codiceVista;
+    var pag = function () { vistaCorrente = pag; codiceVista = codice; mostraCod(codice); Kit.titolo(titolo); Kit.render(costruisci()); };
+    Indietro.metti(function () { vistaCorrente = prec; if (prec) prec(); });
+    pag();
+  } else {
+    dettaglioAperto = { cod: codice, titolo: titolo, costruisci: costruisci };
+    var tok = ++tokSheet;
+    apriSheet({ titolo: titolo, corpo: costruisci(), alChiudi: function () { if (tok === tokSheet) { dettaglioAperto = null; mostraCod(codiceVista); } } });
+    mostraCod(codice);
+  }
+}
+
+/* ---------- AUT-1 Semaforo ---------- */
+function daFareOra() {
+  var v = [];
+  P.mezzi.forEach(function (m) {
+    var f = fermoAttivo(m.id);
+    if (f) v.push({ liv: 'rosso', ic: 'lucchetto', titolo: m.nome + ' è fermo: ' + f.motivo, sotto: f.al ? 'Rientro previsto ' + formattaData(f.al, 'corta') + ' · tocca per aprire la scheda' : 'Rientro da definire · tocca per aprire la scheda', al: function () { scheda(m.id); } });
+    scadenzeMezzo(m).forEach(function (s) {
+      if (s.liv !== 'ok') v.push({ liv: s.liv, ic: s.ic, titolo: m.nome + ': ' + s.n + ' ' + testoScad(s), sotto: 'Hai rinnovato? Tocca qui e scrivi la data nuova', al: function () { formRinnovo(m.id, s.k); } });
+    });
+    guastiAperti(m.id).forEach(function (g) { if (g.stato === AUT_STATI[0]) v.push({ liv: 'giallo', ic: 'allarme', titolo: m.nome + ': nuovo guasto da prendere in carico', sotto: g.testo, al: function () { navAttiva = 'guasti'; nav(); apriGuastiEdAssegna(g); } }); });
+    var km = analisiCarb(m.id).filter(function (o) { return o.flag; });
+    if (km.length) v.push({ liv: 'giallo', ic: 'benzina', titolo: m.nome + ': ' + km.length + ' riga carburante con km da controllare', sotto: 'Tocca per aprire la scheda carburante', al: function () { carbMezzo = m.id; navAttiva = 'carburante'; nav(); SCHERMATE.carburante(); } });
+    var calo = caloConsumo(m.id, '2026-11');
+    if (calo) v.push({ liv: 'giallo', ic: 'benzina', titolo: m.nome + ': il consumo è calato del ' + calo.perc + '%', sotto: 'Da far controllare in officina', al: function () { carbMezzo = m.id; navAttiva = 'carburante'; nav(); SCHERMATE.carburante(); } });
+  });
+  v.sort(function (a, b) { return (a.liv === 'rosso' ? 0 : 1) - (b.liv === 'rosso' ? 0 : 1); });
+  return v;
+}
+function cardMezzo(m) {
+  var s = statoMezzo(m), p = prossimaScad(m);
+  return h('button', { type: 'button', class: 'mz ' + s.liv, 'aria-label': 'Apri la scheda di ' + m.nome + ': ' + s.parola, onclick: function () { scheda(m.id); } },
+    h('div', { class: 'mz-testa' }, h('span', { class: 'cerchio ' + (s.liv === 'r' ? 'rosso' : s.liv === 'g' ? 'giallo' : '') }, ico('mezzo', 26)),
+      h('div', null, h('div', { class: 'nome' }, m.nome), h('div', { class: 'targa' }, h('span', { class: 'mono' }, m.targa), ' · ' + m.tipo))),
+    h('div', { class: 'stato' }, ico(s.icona, 28), s.parola),
+    s.motivi.map(function (t) { return h('div', { class: 'riga-info' }, t); }),
+    h('div', { class: 'riga-info' }, h('b', null, 'Km '), dim(m.km)),
+    h('div', { class: 'riga-info' }, h('b', null, 'Prossima scadenza: '), p.n + ' · ' + formattaData(p.data, 'corta') + ' (' + (p.giorni < 0 ? 'scaduta' : giorniTesto(p.giorni)) + ')'),
+    h('div', { class: 'apri' }, 'Apri la scheda', ico('freccia', 20)));
+}
+function schMezzi() {
+  vista(schMezzi, 'AUT-1', 'Mezzi');
+  var c = { v: 0, g: 0, r: 0 }; P.mezzi.forEach(function (m) { c[statoMezzo(m).liv]++; });
+  var da = daFareOra();
+  Kit.render([
+    h('div', { class: 'conta-titolo' }, 'Oggi ' + formattaData(OGGI, 'corta') + ':'),
+    h('div', { class: 'conta' },
+      h('div', { class: 'conta-v v' }, h('b', null, String(c.v)), h('span', null, 'Pronti')),
+      h('div', { class: 'conta-v g' }, h('b', null, String(c.g)), h('span', null, 'Da vedere')),
+      h('div', { class: 'conta-v r' }, h('b', null, String(c.r)), h('span', null, 'Fermi o non in regola'))),
+    h('div', { class: 'griglia g3' }, P.mezzi.map(cardMezzo)),
+    h('div', { class: 'card card-verde mt' }, h('h2', null, 'Da fare ora' + (da.length ? ' (' + da.length + ')' : '')),
+      da.length ? h('div', { class: 'lista' }, da.map(function (d) { return riga({ icona: d.ic, colore: d.liv === 'rosso' ? 'rosso' : 'giallo', titolo: d.titolo, sotto: d.sotto, al: d.al }); }))
+        : h('p', null, 'Tutto a posto: non c\'è niente da fare ora.')),
+    (function () {
+      var ga = guastiAperti(), nuovi = ga.filter(function (g) { return g.stato === AUT_STATI[0]; }).length;
+      return h('button', { type: 'button', class: 'riquadro-guasti' + (ga.length ? ' attivo' : ''), onclick: function () { navAttiva = 'guasti'; nav(); mostra('guasti'); } },
+        h('span', { class: 'cerchio giallo' }, ico('allarme', 26)), h('span', { class: 'corpo-g' }, h('b', null, 'Guasti e segnalazioni: ' + ga.length + ' da seguire'),
+          h('span', null, nuovi ? nuovi + (nuovi === 1 ? ' nuovo, da prendere in carico' : ' nuovi, da prendere in carico') : 'Tocca per vederli')), ico('freccia', 20));
+    })(),
+    h('button', { type: 'button', class: 'btn btn-blocco mt', onclick: function () { navAttiva = 'agenda'; nav(); mostra('agenda'); } }, ico('calendario'), 'Apri l\'Agenda delle scadenze'),
+    h('div', { class: 'prov-riga' }, ico('avviso', 18), ' Avvisi push solo per blocco mezzo e scadenze a 30 e 7 giorni.')]);
+}
+
+/* ---------- AUT-8 Agenda delle scadenze / AUT-8a il mese / AUT-8b dettaglio (aggiunta dalla V2) ---------- */
+// Eventi: scadenze, fermi, officina prenotata, chiusura scheda carburante
+function eventi() {
+  var ev = [];
+  P.mezzi.forEach(function (m) {
+    scadenzeMezzo(m).forEach(function (s) { ev.push({ key: m.id + ':' + s.k, data: s.data, giorni: s.giorni, mezzo: m.id, tipo: 'scad', ic: s.ic, titolo: m.nome + ' · ' + s.n, liv: s.liv, s: s, breve: m.nome + ' ' + s.n }); });
+    var f = fermoAttivo(m.id);
+    if (f) ev.push({ key: 'F:' + f.id, data: f.al || OGGI_ISO, giorni: f.al ? giorniTra(OGGI, f.al) : 0, mezzo: m.id, tipo: 'fermo', ic: 'lucchetto', titolo: m.nome + ' · fermo' + (f.al ? ', rientro previsto' : ''), liv: 'rosso', f: f, breve: m.nome + ' fermo' });
+    fermiPrenotati(m.id).forEach(function (g) { ev.push({ key: 'F:' + g.id, data: g.dal, giorni: giorniTra(OGGI, g.dal), mezzo: m.id, tipo: 'prenota', ic: 'ingranaggio', titolo: m.nome + ' · officina prenotata', liv: 'giallo', f: g, breve: m.nome + ' officina' }); });
+  });
+  ['2026-11-30', '2026-12-31'].forEach(function (d) {
+    var g = giorniTra(OGGI, d);
+    ev.push({ key: 'CARB:' + d, data: d, giorni: g, mezzo: '', tipo: 'carb', ic: 'benzina', titolo: 'Chiudere la scheda carburante di ' + nomeMese(meseDi(d)).split(' ')[0].toLowerCase(), liv: g <= 7 ? 'giallo' : 'ok', breve: 'Scheda carburante', ym: meseDi(d) });
+  });
+  ev.sort(function (a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : 0; });
+  return ev;
+}
+function evFiltrati() { return eventi().filter(function (e) { return !agFiltro || e.mezzo === agFiltro || e.mezzo === ''; }); }
+function trovaEv(key) { return eventi().filter(function (e) { return e.key === key; })[0] || null; }
+function gruppoDi(e) { return e.tipo === 'fermo' || e.giorni < 0 ? 0 : e.giorni <= 7 ? 1 : e.giorni <= 30 ? 2 : e.giorni <= 180 ? 3 : 4; }
+var NOMI_GRUPPI = ['Subito: scaduto o fermo', 'Questa settimana (entro 7 giorni)', 'Entro 30 giorni', 'Dopo'];
+function chipEv(e) {
+  if (e.tipo === 'fermo') return chip('Fermo', 'err', 'allarme');
+  if (e.giorni < 0) return chip('Scaduta', 'err', 'allarme');
+  return chip(giorniTesto(e.giorni), e.liv === 'giallo' ? 'warn' : 'ok', e.liv === 'giallo' ? 'scadenza' : 'check');
+}
+function sottoEv(e) {
+  var t = formattaData(e.data, 'corta') + ' · ';
+  if (e.tipo === 'scad') return h('span', null, t, e.giorni < 7 ? h('b', null, testoScad(e.s)) : testoScad(e.s));
+  if (e.tipo === 'fermo' || e.tipo === 'prenota') return h('span', null, t + e.f.motivo);
+  return h('span', null, t + 'porta la scheda in cassa');
+}
+function rigaEv(e) {
+  return riga({ icona: e.ic, colore: e.liv === 'rosso' ? 'rosso' : e.liv === 'giallo' ? 'giallo' : 'chiaro', titolo: e.titolo, sotto: sottoEv(e), fine: chipEv(e), al: function () { apriVoce(e); } });
+}
+function vaiSchedaDaAgenda(id) { if (_sheetAperto && isTelefono()) chiudiSheet(); scheda(id); }
+function corpoVoce(e) {
+  if (!e) return h('div', { class: 'card card-verde' }, h('b', null, 'Fatto: questa voce non è più in agenda.'));
+  var m = e.mezzo ? P.mezzo(e.mezzo) : null, az = [];
+  if (e.tipo === 'scad' && isResp()) az.push(h('button', { type: 'button', class: 'btn btn-primario', onclick: function () { formRinnovo(e.mezzo, e.s.k); } }, ico('check'), 'Ho rinnovato'));
+  if (e.tipo === 'fermo' && isResp()) az.push(h('button', { type: 'button', class: 'btn btn-primario', onclick: function () { togliFermo(e.mezzo); } }, ico('check'), 'Togli il fermo'));
+  if (e.tipo === 'carb') az.push(h('button', { type: 'button', class: 'btn btn-primario', onclick: function () { carbMese = e.ym; carbMezzo = carbMezzo || 'A1'; navAttiva = 'carburante'; if (_sheetAperto) chiudiSheet(); Indietro.svuota(); nav(); SCHERMATE.carburante(); } }, ico('benzina'), 'Apri la scheda carburante'));
+  if (m) az.push(h('button', { type: 'button', class: 'btn', onclick: function () { vaiSchedaDaAgenda(m.id); } }, ico('mezzo'), 'Apri la scheda di ' + m.nome));
+  return h('div', null,
+    h('div', { class: 'riga-flex mb' }, chipEv(e), m ? chipStatoMezzo(m) : null),
+    h('h3', null, e.titolo), h('dl', { class: 'dl' }, dlRiga('Giorno', formattaData(e.data, 'giorno')),
+      dlRiga('Quando', e.giorni < 0 ? 'già passata' : giorniTesto(e.giorni)), e.f ? dlRiga('Motivo', e.f.motivo) : null, m ? dlRiga('Targa', h('span', { class: 'mono' }, m.targa)) : null),
+    e.tipo === 'scad' ? noteScadenze() : null, h('div', { class: 'gruppo-btn mt' }, az));
+}
+function apriVoce(e) {
+  voceSel = e.key;
+  if (!isTelefono()) { disegnaPannello(); return; }
+  apriPannello('AUT-8b', e.titolo, function () { return corpoVoce(trovaEv(e.key)); });
+}
+function disegnaPannello() {
+  if (!pannelloEl) return;
+  svuota(pannelloEl);
+  var e = trovaEv(voceSel);
+  if (vistaAgenda() === 'mese' && giornoSel) {
+    var es = evFiltrati().filter(function (x) { return x.data === giornoSel; });
+    pannelloEl.appendChild(h('h3', null, formattaData(giornoSel, 'giorno')));
+    pannelloEl.appendChild(es.length ? h('div', { class: 'lista' }, es.map(rigaEv)) : h('p', { class: 'sec' }, 'Niente in questo giorno.'));
+    if (e && e.data === giornoSel) pannelloEl.appendChild(corpoVoce(e));
+    return;
+  }
+  pannelloEl.appendChild(e ? corpoVoce(e) : h('p', { class: 'sec' }, 'Tocca una riga dell\'agenda per vedere i dettagli.'));
+}
+function vistaAgenda() { return agVista || (isTelefono() ? 'elenco' : 'mese'); }   // telefono: elenco; PC: calendario
+function schAgenda() {
+  var vv = vistaAgenda(), mese = vv === 'mese';
+  vista(schAgenda, mese ? 'AUT-8a' : 'AUT-8', mese ? 'Agenda: il mese' : 'Agenda delle scadenze');
+  var ev = evFiltrati(), n = [0, 0, 0, 0, 0]; ev.forEach(function (e) { n[gruppoDi(e)]++; });
+  var seg = h('div', { class: 'segmenti', role: 'group', 'aria-label': 'Come vuoi vedere l\'agenda' },
+    h('button', { type: 'button', class: !mese ? 'sel' : '', 'aria-pressed': !mese ? 'true' : 'false', onclick: function () { agVista = 'elenco'; schAgenda(); } }, 'Elenco'),
+    h('button', { type: 'button', class: mese ? 'sel' : '', 'aria-pressed': mese ? 'true' : 'false', onclick: function () { agVista = 'mese'; schAgenda(); } }, isTelefono() ? 'Mese' : 'Calendario'));
+  var filtro = sceltaMezzo({ valore: agFiltro, conTutti: true, al: function (v) { agFiltro = v; voceSel = ''; giornoSel = ''; schAgenda(); } });
+  var riepilogo = h('div', { class: 'conta' },
+    h('div', { class: 'conta-v r' }, h('b', null, String(n[0])), h('span', null, 'Subito')),
+    h('div', { class: 'conta-v g' }, h('b', null, String(n[1])), h('span', null, 'Questa settimana')),
+    h('div', { class: 'conta-v v' }, h('b', null, String(n[2])), h('span', null, 'Entro 30 giorni')));
+  var corpo;
+  if (!mese) {
+    if (!isTelefono() && !voceSel && ev.length) voceSel = (ev.filter(function (e) { return gruppoDi(e) < 4; })[0] || ev[0]).key;
+    corpo = h('div', null, [0, 1, 2, 3].map(function (g) {
+      var es = ev.filter(function (e) { return gruppoDi(e) === g; });
+      if (!es.length) return null;
+      return h('div', { class: 'agenda-gruppo' }, h('div', { class: 'sez-tit' }, NOMI_GRUPPI[g] + ' (' + es.length + ')'), h('div', { class: 'lista' }, es.map(rigaEv)));
+    }));
+  } else corpo = vistaMese(ev);
+  var principale = h('div', { class: 'agenda-col' }, seg, filtro.nodo, riepilogo, corpo, h('div', { class: 'prov-riga' }, ico('avviso', 18), ' Avviso a 30 e a 7 giorni: arriva al Responsabile autoparco (notifica).'));
+  if (!isTelefono()) {
+    pannelloEl = h('div', { class: 'card pannello' });
+    Kit.render(h('div', { class: 'agenda-pc' }, principale, pannelloEl)); disegnaPannello();
+  } else { pannelloEl = null; Kit.render(principale); }
+}
+function grigliaMese(ym, evs, opt) {
+  opt = opt || {};
+  var p = ym.split('-'), y = +p[0], mo = +p[1] - 1, first = new Date(y, mo, 1, 12), off = (first.getDay() + 6) % 7, nd = new Date(y, mo + 1, 0, 12).getDate();
+  var g = h('div', { class: 'cal' });
+  ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'].forEach(function (t) { g.appendChild(h('div', { class: 'gg-t' }, t)); });
+  for (var i = 0; i < off; i++) g.appendChild(h('div', { class: 'gg fuori' }));
+  var cls = function (e) { return e.liv === 'rosso' ? 'r' : e.liv === 'giallo' ? 'g' : 'ok'; };
+  for (var d = 1; d <= nd; d++) {
+    (function (d) {
+      var di = ym + '-' + p2(d), es = evs.filter(function (e) { return e.data === di; });
+      var kids = [h('span', { class: 'n' }, String(d))];
+      es.slice(0, 2).forEach(function (e) { kids.push(h('span', { class: 'ev ' + cls(e) }, e.breve)); });
+      if (es.length > 2) kids.push(h('span', { class: 'ev nd' }, '+' + (es.length - 2) + ' altri'));
+      g.appendChild(h('button', { class: 'gg' + (di === OGGI_ISO ? ' oggi' : '') + (di === giornoSel ? ' sel' : ''), type: 'button', 'aria-label': formattaData(di, 'giorno') + ', ' + es.length + ' cose', onclick: function () { giornoSel = di; voceSel = es.length ? es[0].key : ''; if (opt.onDay) opt.onDay(di); } }, kids));
+    })(d);
+  }
+  return g;
+}
+function vistaMese(ev) {
+  var nav2 = h('div', { class: 'mese-nav' }, h('button', { type: 'button', class: 'btn btn-icona', 'aria-label': 'Mese prima', disabled: meseCal <= '2026-11', onclick: function () { meseCal = mesePiu(meseCal, -1); giornoSel = ''; schAgenda(); } }, ico('freccia_sx')),
+    h('div', { class: 'tit' }, nomeMese(meseCal)), h('button', { type: 'button', class: 'btn btn-icona', 'aria-label': 'Mese dopo', disabled: meseCal >= '2027-06', onclick: function () { meseCal = mesePiu(meseCal, 1); giornoSel = ''; schAgenda(); } }, ico('freccia')));
+  var doMese = ev.filter(function (e) { return meseDi(e.data) === meseCal; });
+  if (!isTelefono()) return h('div', null, nav2, grigliaMese(meseCal, ev, { onDay: function () { disegnaPannello(); } }));
+  // telefono: elenco per giorno (niente griglia di 7 colonne)
+  var giorni = {}; doMese.forEach(function (e) { (giorni[e.data] = giorni[e.data] || []).push(e); });
+  var chiavi = Object.keys(giorni).sort();
+  return h('div', null, nav2, chiavi.length ? chiavi.map(function (k) { return h('div', null, h('div', { class: 'sez-tit' }, formattaData(k, 'giorno')), h('div', { class: 'lista' }, giorni[k].map(rigaEv))); })
+    : h('div', { class: 'card' }, 'Niente in agenda in ' + nomeMese(meseCal).toLowerCase() + '.'));
+}
+
+/* ---------- AUT-2 Scheda mezzo / AUT-2a Scadenze ---------- */
+function scheda(id) { var m = P.mezzo(id); apriDettaglio('AUT-2 · 2a', 'Scheda ' + m.nome, function () { return corpoScheda(P.mezzo(id)); }); }
+function corpoScheda(m) {
+  var s = statoMezzo(m);
+  var sc = scadenzeMezzo(m);
+  return h('div', null,
+    h('div', { class: 'mz ' + s.liv, style: 'margin-bottom:12px' },
+      h('div', { class: 'mz-testa' }, h('span', { class: 'cerchio ' + (s.liv === 'r' ? 'rosso' : s.liv === 'g' ? 'giallo' : '') }, ico('mezzo', 26)), h('div', null, h('div', { class: 'nome' }, m.nome), h('div', { class: 'targa' }, h('span', { class: 'mono' }, m.targa), ' · ' + m.tipo))),
+      h('div', { class: 'stato' }, ico(s.icona, 28), s.parola), s.motivi.map(function (t) { return h('div', { class: 'riga-info' }, t); }),
+      h('div', { class: 'mt' }, bottoneFermo(m))),
+    bloccoIdent(m),
+    h('div', { class: 'card blocco' }, h('h3', null, ico('scadenza'), 'Scadenze'),
+      h('div', { class: 'lista' }, sc.map(function (x) { return riga({ icona: x.ic, colore: x.liv === 'rosso' ? 'rosso' : x.liv === 'giallo' ? 'giallo' : 'chiaro', titolo: x.n, sotto: formattaData(x.data), fine: chipScad(x) }); })),
+      h('button', { type: 'button', class: 'btn btn-primario', onclick: function () { scadenzeDi(m.id); } }, 'Vedi e rinnova le scadenze')),
+    bloccoKm(m, function () { carbMezzo = m.id; navAttiva = 'carburante'; if (_sheetAperto) chiudiSheet(); Indietro.svuota(); nav(); SCHERMATE.carburante(); }),
+    bloccoNote(m),
+    bloccoSegnalazioni(m, function (g) { dettaglioGuastoV1(g); }),
+    bloccoUscite(m),
+    bloccoManut(m, function () { interMezzo = m.id; navAttiva = 'interventi'; if (_sheetAperto) chiudiSheet(); Indietro.svuota(); nav(); SCHERMATE.interventi(); }),
+    bloccoMateriale(m));
+}
+function scadenzeDi(id) {
+  var m = P.mezzo(id);
+  apriDettaglio('AUT-2a', 'Scadenze di ' + m.nome, function () {
+    return h('div', null, !isTelefono() ? h('button', { type: 'button', class: 'btn mb', onclick: function () { scheda(id); } }, ico('freccia_sx'), 'Torna alla scheda') : null,
+      h('p', { class: 'avanti' }, 'Giallo: scade entro 30 giorni. Rosso: già scaduta.'), scadenzeMezzo(P.mezzo(id)).map(rigaScadenza), noteScadenze());
+  });
+}
+
+/* ---------- AUT-4 Guasti / AUT-4a Segnala ---------- */
+function dettaglioGuastoV1(g) {
+  apriDettaglio('AUT-4', 'Guasto ' + g.mezzo, function () {
+    var gg = S.guasti.filter(function (x) { return x.id === g.id; })[0];
+    return h('div', null, dettaglioGuasto(gg), h('div', { class: 'gruppo-btn mt' }, bottoneAvanza(gg),
+      h('button', { type: 'button', class: 'btn', onclick: function () { copiaWhatsApp(testoWhatsApp(gg)); } }, 'Copia per WhatsApp')),
+      isResp() && !fermoAttivo(gg.mezzo) && gg.stato !== ULTIMO_STATO ? h('div', { class: 'mt' }, h('button', { type: 'button', class: 'btn', onclick: function () { formFermo(gg.mezzo); } }, ico('allarme'), 'Metti fermo ' + gg.mezzo)) : null);
+  });
+}
+function apriGuastiEdAssegna(g) { SCHERMATE.guasti(); dettaglioGuastoV1(g); }
+function schGuasti() {
+  vista(schGuasti, 'AUT-4', 'Guasti e segnalazioni');
+  var stati = AUT_STATI;
+  var conta = function (st) { return S.guasti.filter(function (g) { return !st || g.stato === st; }).length; };
+  var chips = h('div', { class: 'scelte n5' }, [''].concat(stati).map(function (st) {
+    return h('button', { type: 'button', class: 'scelta' + (filtroGuasti === st ? ' sel' : ''), onclick: function () { filtroGuasti = st; schGuasti(); } }, (st || 'Tutti') + ' (' + conta(st) + ')');
+  }));
+  var elenco = S.guasti.filter(function (g) { return !filtroGuasti || g.stato === filtroGuasti; }).sort(function (a, b) { return AUT_STATI.indexOf(a.stato) - AUT_STATI.indexOf(b.stato); });
+  Kit.render([
+    h('button', { type: 'button', class: 'btn btn-primario btn-blocco mb', onclick: function () { segnala = { mezzo: '', fatto: null, altro: false }; schSegnala(); } }, ico('piu'), 'Segnala un guasto'),
+    chips,
+    elenco.length ? h('div', { class: 'lista' }, elenco.map(function (g) {
+      return riga({ icona: 'allarme', colore: g.stato === ULTIMO_STATO ? 'grigio' : g.stato === AUT_STATI[0] ? 'giallo' : '', titolo: g.mezzo + ' · ' + g.testo, sotto: formattaData(g.data, 'corta') + ' · ' + nomeDi(g.autore), fine: chipStatoGuasto(g), al: function () { dettaglioGuastoV1(g); } });
+    })) : h('div', { class: 'card' }, 'Nessuna segnalazione in questo stato.'),
+    h('p', { class: 'avanti' }, 'Gli stati: Nuovo, Preso in carico, In officina, Risolto. Tocca una riga per farla avanzare.')]);
+}
+var PRESET = [{ t: 'Rumore strano', ic: 'avviso' }, { t: 'Spia accesa sul cruscotto', ic: 'allarme' }, { t: 'Luci o frecce', ic: 'sole' }, { t: 'Freni o gomme', ic: 'ingranaggio' }, { t: 'Carrozzeria rovinata', ic: 'mezzo' }, { t: 'Altro (lo scrivo io)', ic: 'modifica' }];
+function schSegnala() {
+  vista(schSegnala, 'AUT-4a', 'Segnala un guasto');
+  if (segnala.fatto) return schSegnalaFatto();
+  var errore = h('div', { class: 'campo errore' }, h('div', { class: 'err', id: 'err-segnala' }));
+  var scelta = sceltaMezzo({ nessuno: true, valore: segnala.mezzo, conStato: true, al: function (v) { segnala.mezzo = v; errore.firstChild.textContent = ''; } });
+  var testoAltro = campo({ etichetta: 'Scrivi qual è il problema', tipo: 'area', obbligatorio: true });
+  var tiles = h('div', { class: 'tiles' }, PRESET.map(function (p, i) {
+    return h('button', { type: 'button', class: 'tile', onclick: function () {
+      if (!segnala.mezzo) { errore.firstChild.textContent = 'Prima scegli il mezzo: tocca A1, A2 o Doblò qui sopra.'; errore.scrollIntoView && errore.scrollIntoView({ block: 'center' }); return; }
+      if (i === PRESET.length - 1) { segnala.altro = true; schSegnala(); return; }
+      segnala.fatto = segnalaGuasto(segnala.mezzo, p.t, p.t); schSegnala();
+    } }, h('span', { class: 'cerchio' }, ico(p.ic, 26)), p.t);
+  }));
+  var mie = !isResp() ? S.guasti.filter(function (g) { return g.autore === io().id; }) : [];
+  Kit.render([
+    h('p', { class: 'avanti' }, 'Bastano due tocchi: prima il mezzo, poi il problema.'),
+    h('div', { class: 'sez-tit' }, '1. Quale mezzo?'), scelta.nodo, errore,
+    h('div', { class: 'sez-tit' }, '2. Che problema c\'è?'),
+    segnala.altro ? h('div', { class: 'card' }, testoAltro, h('div', { class: 'gruppo-btn' },
+      h('button', { type: 'button', class: 'btn btn-primario', onclick: function () {
+        if (!segnala.mezzo) { errore.firstChild.textContent = 'Prima scegli il mezzo: tocca A1, A2 o Doblò qui sopra.'; return; }
+        if (!testoAltro.valida()) return; segnala.fatto = segnalaGuasto(segnala.mezzo, 'Altro', testoAltro.valore()); segnala.altro = false; schSegnala(); } }, 'Invia la segnalazione'),
+      h('button', { type: 'button', class: 'btn', onclick: function () { segnala.altro = false; schSegnala(); } }, 'Annulla'))) : tiles,
+    !isResp() ? [h('div', { class: 'sez-tit' }, 'Le tue segnalazioni'), mie.length ? h('div', { class: 'lista' }, mie.map(function (g) { return riga({ icona: 'allarme', colore: 'giallo', titolo: g.mezzo + ' · ' + g.testo, sotto: formattaData(g.data, 'corta'), fine: chipStatoGuasto(g) }); })) : h('p', { class: 'sec' }, 'Non hai ancora segnalato niente.')] : null]);
+}
+function schSegnalaFatto() {
+  var g = segnala.fatto, nota = campo({ etichetta: 'Aggiungi una nota (facoltativa)', tipo: 'area', valore: g.nota || '' });
+  Kit.render([
+    h('div', { class: 'card card-verde' }, h('h2', null, ico('check', 28), ' Segnalazione inviata'), h('p', null, g.mezzo + ': ' + g.testo + '.'),
+      h('p', { class: 'sec' }, 'Stato: ' + g.stato + '. Il Responsabile autoparco ha ricevuto un avviso (prova).')),
+    h('div', { class: 'card' }, h('h3', null, 'Vuoi aggiungere qualcosa? (facoltativo)'), nota,
+      h('div', { class: 'gruppo-btn' }, h('button', { type: 'button', class: 'btn', onclick: function () { g.foto = true; toast('Foto aggiunta (finta, in prova).', 'ok'); schSegnala(); } }, ico('foto'), g.foto ? 'Foto aggiunta' : 'Aggiungi una foto'),
+        h('button', { type: 'button', class: 'btn', onclick: function () { g.nota = nota.valore(); if (nota.valore()) g.testo = g.testo + ' - ' + nota.valore(); toast('Dettagli salvati.', 'ok'); schSegnala(); } }, 'Salva la nota'),
+        h('button', { type: 'button', class: 'btn', onclick: function () { copiaWhatsApp(testoWhatsApp(g)); } }, 'Copia per WhatsApp'))),
+    h('div', { class: 'gruppo-btn' }, h('button', { type: 'button', class: 'btn btn-primario', onclick: function () { segnala = { mezzo: '', fatto: null, altro: false }; schSegnala(); } }, 'Segnala un altro guasto'),
+      isResp() ? h('button', { type: 'button', class: 'btn', onclick: function () { navAttiva = 'guasti'; nav(); schGuasti(); } }, 'Vai ai guasti') : null)]);
+}
+
+/* ---------- AUT-3 Carburante ---------- */
+function schCarburante() {
+  vista(schCarburante, 'AUT-3', 'Scheda carburante');
+  var ana = analisiCarb(carbMezzo), righeMese = ana.filter(function (o) { return meseDi(o.r.data) === carbMese; });
+  var elenco = righeMese.map(function (o) { return { mezzo: carbMezzo, o: o }; });
+  var scelta = sceltaMezzo({ valore: carbMezzo, conStato: true, al: function (v) { carbMezzo = v; schCarburante(); } });
+  var minM = '2026-09', maxM = '2026-11';
+  Kit.render([
+    scelta.nodo,
+    h('div', { class: 'mese-nav' }, h('button', { type: 'button', class: 'btn btn-icona', 'aria-label': 'Mese prima', disabled: carbMese <= minM, onclick: function () { carbMese = mesePiu(carbMese, -1); schCarburante(); } }, ico('freccia_sx')),
+      h('div', { class: 'tit' }, nomeMese(carbMese)),
+      h('button', { type: 'button', class: 'btn btn-icona', 'aria-label': 'Mese dopo', disabled: carbMese >= maxM, onclick: function () { carbMese = mesePiu(carbMese, 1); schCarburante(); } }, ico('freccia'))),
+    avvisiKm(elenco),
+    h('div', { class: 'riga-flex mb' }, h('b', null, 'Righe usate: ' + righeMese.length + ' di 20'),
+      h('span', { class: 'spazio' }), h('button', { type: 'button', class: 'btn', onclick: stampa }, ico('stampa'), 'Stampa uguale alla carta'),
+      h('button', { type: 'button', class: 'btn btn-primario', onclick: function () { formCarb(carbMezzo); } }, ico('piu'), 'Aggiungi a mano')),
+    righeMese.length ? tabellaCarb(elenco, false) : h('div', { class: 'card' }, 'Nessun rifornimento per ' + carbMezzo + ' in ' + nomeMese(carbMese).toLowerCase() + '. Tocca "Aggiungi a mano".'),
+    h('div', { class: 'mt' }, riquadroConsumo(carbMezzo, carbMese)),
+    h('div', { class: 'prov-riga' }, ico('info', 18), ' La scheda su carta resta: qui si prepara, si controlla e si stampa uguale. I rifornimenti arrivano anche da Uscite.' + ' Di norma il rifornimento lo scrive Uscite; "Aggiungi a mano" serve per le correzioni. Cassa legge questa scheda in sola lettura.'),
+    linkApp('Uscite: rifornimenti', 'USC', 'USC-6')]);
+}
+
+/* ---------- AUT-5 Interventi ---------- */
+function schInterventi() {
+  vista(schInterventi, 'AUT-5', 'Registro interventi');
+  var elenco = S.interventi.filter(function (i) { return !interMezzo || i.mezzo === interMezzo; }).sort(function (a, b) { return a.data < b.data ? 1 : -1; });
+  var scelta = sceltaMezzo({ valore: interMezzo, conTutti: true, al: function (v) { interMezzo = v; schInterventi(); } });
+  Kit.render([
+    h('div', { class: 'card card-verde' }, h('div', { class: 'kpi' }, h('div', { class: 'num' }, euro(totaleAnno(2026))), h('div', { class: 'etic' }, 'Totale interventi 2026 (tutti i mezzi)'))),
+    h('button', { type: 'button', class: 'btn btn-primario btn-blocco mb', onclick: function () { formIntervento(interMezzo); } }, ico('piu'), 'Nuovo intervento'),
+    scelta.nodo,
+    elenco.length ? h('div', { class: 'lista' }, elenco.map(function (i) { return riga({ icona: 'ingranaggio', titolo: i.mezzo + ' · ' + i.cosa, sotto: formattaData(i.data) + ' · ' + i.officina + ' · km ' + dim(i.km), fine: h('b', null, euro(i.costo)) }); })) : h('div', { class: 'card' }, 'Nessun intervento.'),
+    prov('il costo degli interventi va in Cassa in automatico?'), linkApp('Cassa: movimento', 'CAS', 'CAS-3')]);
+}
+
+/* ---------- AUT-6 Disegno danni ---------- */
+function schDanni() {
+  vista(schDanni, 'AUT-6', 'Disegno danni');
+  var scelta = sceltaMezzo({ valore: danniMezzo, conStato: false, al: function (v) { danniMezzo = v; schDanni(); } });
+  Kit.render([scelta.nodo, disegnoDanni(danniMezzo), prov('chi può segnare un danno (ora: tutti i volontari)')]);
+}
+
+/* ---------- AUT-7 Fermo mezzo ---------- */
+function schFermi() {
+  vista(schFermi, 'AUT-7', 'Fermo mezzo');
+  var attivi = S.fermi.filter(function (f) { return f.attivo && f.dal <= OGGI_ISO; }), prog = S.fermi.filter(function (f) { return f.attivo && f.dal > OGGI_ISO; });
+  var cardFermo = function (f) {
+    var m = P.mezzo(f.mezzo);
+    return h('div', { class: 'card card-allarme' }, h('div', { class: 'riga-flex' }, ico('lucchetto', 24), h('b', null, m.nome + ' è fermo')),
+      h('dl', { class: 'dl mt' }, dlRiga('Motivo', f.motivo), dlRiga('Dal', formattaData(f.dal)), dlRiga('Rientro previsto', f.al ? formattaData(f.al) : 'Da definire'), dlRiga('Chi lo sblocca', 'Responsabile autoparco')),
+      h('button', { type: 'button', class: 'btn btn-primario', onclick: function () { togliFermo(m.id); } }, ico('check'), 'Togli il fermo'));
+  };
+  Kit.render([
+    h('button', { type: 'button', class: 'btn btn-primario btn-blocco mb', onclick: function () { formFermo(''); } }, ico('lucchetto'), 'Metti fermo un mezzo'),
+    h('div', { class: 'sez-tit' }, 'Mezzi fermi adesso (' + attivi.length + ')'),
+    attivi.length ? attivi.map(cardFermo) : h('div', { class: 'card card-verde' }, 'Nessun mezzo è fermo: tutti possono partire.'),
+    prog.length ? [h('div', { class: 'sez-tit' }, 'Fermi in programma'), h('div', { class: 'lista' }, prog.map(function (f) { return riga({ icona: 'calendario', colore: 'giallo', titolo: f.mezzo + ' · ' + f.motivo, sotto: 'Dal ' + formattaData(f.dal) + (f.al ? ' al ' + formattaData(f.al) : '') }); }))] : null,
+    cardEffetti(), cardRegistro(),
+    prov('il blocco lo può mettere solo il Responsabile autoparco, o anche il capo equipaggio?')]);
+}
+
+var SCHERMATE = { mezzi: schMezzi, agenda: schAgenda, guasti: schGuasti, segnala: schSegnala, carburante: schCarburante, interventi: schInterventi, danni: schDanni, fermi: schFermi };
+nav(); mostra(homeRuolo());
+
+</script>
+</body>
+</html>
