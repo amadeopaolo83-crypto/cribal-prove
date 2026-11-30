@@ -552,6 +552,17 @@ table.tab th { font-size: 14px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
 }
+/* ---- MOBILE (solo telefono): schede senza altezza fissa, tasti grandi, spazio in fondo ---- */
+@media (max-width:699px){
+  table.tab.tab-schede td{height:auto;min-height:48px}
+  .tab-schede td[data-label=Azioni]{flex-direction:column;align-items:stretch;gap:10px;padding:10px 0 12px}
+  .tab-schede td[data-label=Azioni]::before{text-align:left}
+  .tab-schede td[data-label=Azioni] .btn{width:100%;min-height:52px;font-size:18px}
+  .tab-schede tr{overflow:hidden}
+  input[type=checkbox]{width:32px;height:32px}
+  .main{padding-bottom:calc(var(--tab-h) + 96px)}
+  .btn,.btn-s{min-height:52px}
+}
 </style>
 </head>
 <body>
