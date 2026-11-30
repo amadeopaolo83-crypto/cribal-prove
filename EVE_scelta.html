@@ -644,6 +644,22 @@ button.eve-pl-c.vuota .piu { position: absolute; right: 8px; bottom: 8px; color:
 }
 
 </style>
+<style>
+/* ===== EVE: rifinitura TELEFONO (solo sotto 700px; il layout PC non cambia) ===== */
+@media (max-width: 699px) {
+  /* fascia DATI DI PROVA: data + Ricomincia sulla prima riga, "Vedi come" a tutta larghezza e leggibile per intero */
+  .prova .prova-ext { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 8px; }
+  .prova .prova-ext .prova-btn { order: 2; margin-left: auto; min-width: 0; flex: 0 0 auto; }
+  .prova .prova-ext .prova-sel { order: 3; flex: 1 1 100%; width: 100%; max-width: none; font-size: 16px; text-overflow: ellipsis; }
+  /* codice schermata e tasto Segnala: non coprono più il testo, stanno in fondo alla pagina */
+  .cod { position: static; display: block; width: fit-content; margin: 0 16px 8px; pointer-events: auto; }
+  .segnala { position: static; display: flex; justify-content: center; width: calc(100% - 32px); margin: 0 16px calc(var(--tab-h) + 16px); min-height: 56px; font-size: 17px; }
+  .bal-app .main { padding-bottom: 24px; }
+  /* tasti grandi per tutti i comandi */
+  .btn, .chip-btn, button.chip { min-height: 52px; }
+  .tabbar button, .tabbar a { min-height: var(--tab-h); }
+}
+</style>
 </head>
 <body>
 <script>
