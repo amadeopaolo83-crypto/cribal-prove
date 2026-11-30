@@ -5647,4 +5647,67 @@ const _d3=draw;draw=function(){const r=_d3.apply(this,arguments);try{fixTab();al
 window.addEventListener('resize',function(){try{dove()}catch(e){}});
 })();
 </script>
-<div id="verLabel" style="text-align:center;font:600 12px/1.3 system-ui,Arial,sans-serif;color:var(--muted,#667);padding:14px 8px 96px;opacity:.9">v29 + mobile 3 · 30/11/2026</div>
+<!-- ===== v29 + mobile 4 (30-11-2026): caselle uguali e allineate, «Chi puoi chiamare» a elenco, squadre e planner in colonna; senza :has() per i telefoni più vecchi (solo telefono) ===== -->
+<style id="mobile-v29m4">
+@media (max-width:700px){
+/* campi e menu a tendina: tutti a tutta larghezza, stessa altezza, testo intero */
+html body #main select{width:100%;max-width:100%;box-sizing:border-box;min-height:48px;text-overflow:ellipsis}
+html body #main td.c .cov select,html body #main .cell4 select{width:auto}
+html body #main input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=color]):not([type=hidden]):not([type=date]):not([type=time]),html body #main textarea{box-sizing:border-box;min-height:48px;max-width:100%}
+html body #main .form>*,html body #main .card>.form>*{min-width:0;max-width:100%;box-sizing:border-box}
+html body #main .card>.form{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px}
+html body #main .card>.form>select,html body #main .card>.form>input,html body #main .card>.form>.btn{width:100%}
+/* righe di controlli dentro i riquadri (squadre): nome sopra, poi ruolo + tasto sulla stessa riga */
+html body #main .card>.ar-h{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch;padding:10px 0;border-bottom:1px solid var(--line);box-sizing:border-box}
+html body #main .card>.ar-h>span{grid-column:1/-1;min-width:0}
+html body #main .card>.ar-h>span:first-child{font-weight:700;font-size:16px;overflow-wrap:anywhere}
+html body #main .card>.ar-h>span[style*="display:flex;gap:6px"]{display:grid!important;grid-template-columns:minmax(0,1fr) 56px;gap:8px}
+html body #main .card>.ar-h>span[style*="display:flex;gap:6px"]>.btn{width:56px;min-width:56px;padding:0}
+html body #main .card>.ar-h>input{min-width:0;width:100%}
+html body #main .card>.ar-h>.btn{min-width:96px}
+/* etichette-casella (Dipendenti, Completa…): stessa larghezza e altezza, una sotto l'altra */
+html body #main .card>.chips{display:grid!important;grid-template-columns:minmax(0,1fr);gap:8px}
+html body #main .card>.chips>.chip,html body #main .card>.chips>label.chip{display:flex!important;align-items:center;min-height:48px;box-sizing:border-box;width:100%;border-radius:12px;padding:6px 14px;margin:0;white-space:normal}
+/* planner: intestazione ordinata, due tasti uguali e data al centro */
+html body #main .chips.pkh30{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;width:100%}
+html body #main .chips.pkh30>b{grid-column:1/-1;order:-1;text-align:center}
+html body #main .chips.pkh30>button{min-width:0;min-height:52px;padding:0 6px;white-space:normal;line-height:1.15}
+/* «Chi puoi chiamare»: ogni ruolo è un titolo a sinistra con i nominativi subito sotto, tutti uguali */
+html body #main td[data-label="Chi puoi chiamare"]{display:block!important;text-align:left!important}
+html body #main td[data-label="Turno"]{display:block!important;text-align:left!important}
+html body .hasgear29>:nth-child(2):is(p,.muted,h4){margin-right:50px}
+html body #main td[data-label="Turno"]::before{display:block;margin:0 0 4px;flex:none}
+.pk-g{grid-template-columns:34px repeat(7,minmax(0,1fr))}.pk-r{font-size:10.5px;overflow:hidden}
+html body #main td[data-label="Chi puoi chiamare"]::before{display:block;margin:0 0 8px;flex:none}
+.cl30{margin:0 0 14px;padding:0 0 0 10px;border-left:4px solid var(--line);text-align:left}
+.cl30>b{display:block;font-size:16px;margin:0 0 6px;color:var(--ink);text-align:left}
+.cl30c{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+html body .cl30c .chip{display:flex;align-items:center;justify-content:flex-start;min-height:44px;width:100%;box-sizing:border-box;white-space:normal!important;text-align:left;border-radius:12px;padding:6px 12px}
+/* tasto solo dentro una scheda: tutta larghezza */
+html body table.cardtbl td.tdb30{display:block}
+html body table.cardtbl td.tdb30>.btn{width:100%;margin:0!important}
+/* versioni senza :has() delle regole precedenti */
+html body #main .card>.row.rw30{display:grid!important;grid-template-columns:88px minmax(0,1fr);gap:2px 12px;align-items:center;justify-content:stretch}
+html body #main .card>.row.rw30>:only-child{grid-column:1/-1}
+html body #main .card>.row.rw30>:nth-child(n+3){grid-column:2}
+html body #main .card>.row.rw30>span:last-child{margin-left:0!important;text-align:left!important}
+html body .tw.tw30{border:0!important;background:none!important;overflow:visible!important}
+html body .tw.tw30e{overflow-x:hidden!important}
+html body .tw>table.tur29 td.c.nocov30{display:none}
+}
+</style>
+<script>
+(function(){
+function cl30(){document.querySelectorAll('#main td[data-label="Chi puoi chiamare"]').forEach(function(td){if(td.dataset.cl30)return;td.dataset.cl30='1';
+  td.innerHTML=td.innerHTML.split('<br>').map(function(p){const k=p.indexOf('<span');const lab=(k<0?p:p.slice(0,k)).replace(/:\s*$/,'').trim();const rest=k<0?'':p.slice(k);return '<div class="cl30"><b>'+lab+'</b><div class="cl30c">'+rest+'</div></div>'}).join('')})}
+function mark(){
+  document.querySelectorAll('#main .card>.row').forEach(function(r){if(!r.querySelector(':scope>button'))r.classList.add('rw30')});
+  document.querySelectorAll('#main .tw').forEach(function(w){const t=w.querySelector(':scope>table');if(!t)return;if(t.matches('.cardtbl,.tur29,.dis29'))w.classList.add('tw30');if(t.matches('.empt30')||!t.querySelector('thead'))w.classList.add('tw30e')});
+  document.querySelectorAll('#main table.tur29 td.c').forEach(function(td){if(!td.querySelector('.cov'))td.classList.add('nocov30')});
+  document.querySelectorAll('#main table.cardtbl td').forEach(function(td){const c=td.firstElementChild;if(td.children.length===1&&c.classList.contains('btn')&&td.textContent.trim()===c.textContent.trim())td.classList.add('tdb30')});
+  document.querySelectorAll('#main .chips>button[onclick^="sqNav"]').forEach(function(b){b.parentElement.classList.add('pkh30')})}
+function altro(){const b=$('rs-pb');if(!b)return;const a=b.querySelector('[data-rs-altro]'),ref=b.querySelector('button:not([data-rs-altro]) svg');if(a&&ref&&typeof IC28!=='undefined'&&IC28.altro){a.innerHTML=IC28.altro+'<span>Altro</span>';const sv=a.querySelector('svg');if(sv){sv.setAttribute('class',ref.getAttribute('class')||'');sv.setAttribute('width',ref.getAttribute('width')||'24');sv.setAttribute('height',ref.getAttribute('height')||'24')}}}
+const _d4=draw;draw=function(){const r=_d4.apply(this,arguments);try{if(innerWidth<=820){cl30();mark();altro()}}catch(e){console.error(e)}return r};
+})();
+</script>
+<div id="verLabel" style="text-align:center;font:600 12px/1.3 system-ui,Arial,sans-serif;color:var(--muted,#667);padding:14px 8px 96px;opacity:.9">v29 + mobile 4 · 30/11/2026</div>
