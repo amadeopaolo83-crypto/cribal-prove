@@ -539,6 +539,12 @@ table.tab tr.cliccabile { cursor: pointer; }
 .prov{margin-right:6px}
 @media (min-width:900px){.griglia{gap:16px}}
 .card-fissa .titolo-app{min-height:3.4em}
+
+/* v. mobile: tasto "Segnala un problema" compatto, non copre i contenuti (solo telefono) */
+@media (max-width:699px){
+  .segnala{width:56px;height:56px;min-width:56px;min-height:56px;padding:0;border-radius:50%;justify-content:center;font-size:0;gap:0;right:12px;bottom:calc(var(--tab-h) + 12px)}
+  .segnala .ico{--is:28px}
+}
 </style>
 </head>
 <body>
