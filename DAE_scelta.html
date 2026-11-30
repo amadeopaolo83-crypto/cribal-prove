@@ -477,6 +477,16 @@ table.tab tr.cliccabile { cursor: pointer; }
 .riep-compatto .n.rosso{color:var(--rosso-testo)}
 .riep-compatto .e{font-size:14px;color:var(--sec)}
 .filtri .btn{flex:0 0 auto}
+/* DAE-11 vista complessiva dei DAE (v4c): schede tutte uguali, impilate */
+.dae-scad{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.dae-scad .r{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;min-height:48px;padding:6px 10px;border-radius:10px;background:var(--sfondo);min-width:0}
+.dae-scad .r .c{font-size:16px;font-weight:700;overflow-wrap:normal;flex:1 1 auto}
+.dae-scad .r .chip{flex:0 1 auto}
+.dae-dove{font-size:16px;line-height:1.35;color:var(--sec);overflow-wrap:anywhere;margin:4px 0}
+.dae-tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.dae-tot .card{padding:12px 8px;text-align:center;min-width:0}
+.dae-tot .n{font-size:30px;font-weight:700;line-height:1}
+.dae-tot .e{font-size:14px;color:var(--sec);overflow-wrap:anywhere}
 /* MAPPA a riquadri tutti uguali */
 .mappa-griglia{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-bottom:16px}
 .tile{background:#fff;border-radius:var(--raggio);box-shadow:var(--ombra);padding:16px;display:flex;flex-direction:column;min-width:0;border:1px solid var(--bordo)}
@@ -2202,12 +2212,12 @@ function riepilogoPronti() {
    =================================================================== */
 var corrente = '';
 var SCH = {};
-var PERMESSO = { apparecchi: isCtrl, dafare: isCtrl, scadenze: isResp, avvisi: isCtrl, nuovo: isResp, giro: isCtrl, storico: isCtrl };
+var PERMESSO = { dae: isCtrl, apparecchi: isCtrl, dafare: isCtrl, scadenze: isResp, avvisi: isCtrl, nuovo: isResp, giro: isCtrl, storico: isCtrl };
 Ui.nomeDove = 'Dove sono';
 Ui.homeResp = 'apparecchi';
 function casa() { return isCtrl() ? 'apparecchi' : 'dove'; }
 
-Kit.avvia({ sigla: 'DAE', titolo: 'Apparecchi e DAE', cod: 'DAE-1 · 4a', ruoli: RUOLI, ruolo: 'volontario',
+Kit.avvia({ sigla: 'DAE', titolo: 'Apparecchi e DAE', cod: 'DAE-1 · v4c', ruoli: RUOLI, ruolo: 'volontario',
   alRuolo: function () { chiudiSheetSeAperto(); soloDAE = !isCtrl(); mappaSoloDAE = !isCtrl(); nav(); Kit.vai(casa()); } });
 
 /* ---------- Menu (barra in basso: max 4 voci; il resto sta in "Altro") ---------- */
@@ -2221,6 +2231,7 @@ function nav() {
     avvisi: { id: 'avvisi', icona: 'avviso', etichetta: 'Avvisi' }
   };
   V.mappa = { id: 'mappa', icona: 'mappa', etichetta: 'Mappa' };
+  V.dae = { id: 'dae', icona: 'fulmine', etichetta: 'Tutti i DAE' };
   V.giro = { id: 'giro', icona: 'calendario', etichetta: 'Giro' };
   V.storico = { id: 'storico', icona: 'orologio', etichetta: 'Storico' };
   var tab, gruppi;
@@ -2229,10 +2240,10 @@ function nav() {
     gruppi = [{ nome: 'Oggi', voci: [V.dove, V.mappa] }, { nome: 'Segnala', voci: [V.guasto] }];
   } else if (!isResp()) {
     tab = ['apparecchi', 'mappa', 'dafare'];
-    gruppi = [{ nome: 'Oggi', voci: [V.dafare, V.dove] }, { nome: 'Apparecchi', voci: [V.apparecchi, V.mappa, V.giro, V.storico, V.avvisi] }, { nome: 'Segnala', voci: [V.guasto] }];
+    gruppi = [{ nome: 'Oggi', voci: [V.dafare, V.dove] }, { nome: 'Apparecchi', voci: [V.apparecchi, V.dae, V.mappa, V.giro, V.storico, V.avvisi] }, { nome: 'Segnala', voci: [V.guasto] }];
   } else {
     tab = ['apparecchi', 'mappa', 'dafare'];
-    gruppi = [{ nome: 'Oggi', voci: [V.dafare, V.dove] }, { nome: 'Apparecchi', voci: [V.apparecchi, V.mappa, V.giro, V.storico] }, { nome: 'Scadenze e avvisi', voci: [V.scadenze, V.avvisi] }, { nome: 'Segnala', voci: [V.guasto] }];
+    gruppi = [{ nome: 'Oggi', voci: [V.dafare, V.dove] }, { nome: 'Apparecchi', voci: [V.apparecchi, V.dae, V.mappa, V.giro, V.storico] }, { nome: 'Scadenze e avvisi', voci: [V.scadenze, V.avvisi] }, { nome: 'Segnala', voci: [V.guasto] }];
   }
   Kit.navigazione({ gruppi: gruppi, tab: tab, attiva: corrente || casa(), ricerca: false, al: function (id) { mostra(id); } });
   $$('.tabbar .badge, .sidebar .badge').forEach(function (b) { if (!daFareRosso()) b.classList.add('verde'); });   // rosso solo se c'e' un allarme
@@ -2289,6 +2300,7 @@ SCH.apparecchi = function () {
   }
   disegna();
   var azioni = h('div', { class: 'gruppo-btn mt' },
+    h('button', { type: 'button', class: 'btn', 'data-t': 'vedi-dae', onclick: function () { Kit.vai('dae'); } }, ico('fulmine'), 'Tutti i DAE con le schede'),
     isResp() ? h('button', { type: 'button', class: 'btn btn-primario', 'data-t': 'nuovo', onclick: function () { Kit.vai('nuovo'); } }, ico('piu'), 'Aggiungi apparecchio') : null,
     h('button', { type: 'button', class: 'btn', onclick: function () { esportaCSV('apparecchi.csv', D.app.map(function (a) { return [a.nome, posto(a.posto).nome, a.matricola, breve(a.ultimo), statoApp(a).etichetta]; }), ['Apparecchio', 'Posto', 'Matricola', 'Ultimo controllo', 'Stato']); } }, ico('download'), 'Esporta Excel'),
     h('button', { type: 'button', class: 'btn', onclick: stampa }, ico('stampa'), 'Stampa'));
@@ -2470,6 +2482,63 @@ SCH.storico = function () {
     h('div', { class: 'gruppo-btn mb' }, h('button', { type: 'button', class: 'btn', onclick: function () {
       esportaCSV('storico_controlli.csv', tutti.map(function (x) { return [breve(x.e.data), x.a.nome, ESITI[x.e.esito] || x.e.esito, chiGia(x.e.chi), x.e.nota]; }), ['Data', 'Apparecchio', 'Esito', 'Chi', 'Nota']);
     } }, ico('download'), 'Esporta Excel')), lista]);
+};
+
+/* ---------- DAE-11 Tutti i DAE con le loro schede (vista complessiva, v4c) ---------- */
+var filtroDae = 'tutti', testoDae = '';
+function cardDae(a) {
+  var st = statoApp(a), pos = posto(a.posto);
+  var scad = a.scad.slice().sort(function (x, y) { return x.data < y.data ? -1 : 1; });
+  var avvisi = st.motivi.filter(function (m) { return m.tipo !== 'scadenza'; });
+  var btns = [];
+  if (!a.guasto) btns.push(h('button', { type: 'button', class: 'btn' + (st.motivi.some(function (m) { return m.tipo === 'controllo'; }) ? ' btn-primario' : ''), 'data-t': 'controlla', onclick: function () { apriControllo(a); } }, ico('check'), 'Controllato oggi'));
+  btns.push(h('button', { type: 'button', class: 'btn', 'data-t': 'scheda', onclick: function () { apriScheda(a); } }, 'Apri scheda'));
+  return h('div', { class: 'card card-fissa liv-' + st.liv, 'data-app': a.id },
+    h('div', { class: 'titolo-app' }, h('span', { class: 'cerchio ' + coloreCerchio(a) }, ico('fulmine')),
+      h('div', { class: 'corpo' }, h('div', { class: 't' }, a.nome), h('div', { class: 's' }, pos.nome + ' · ' + a.matricola))),
+    h('div', { class: 'riga-stato', 'data-t': 'stato' }, semaforoApp(a), a.addestr ? chip('Solo per addestramento', 'nd') : null, a.fuori ? prov() : null, fermoPosto(a.posto) ? chip('Ferma dal ' + gm(fermoPosto(a.posto).dal), 'warn', 'scadenza') : null),
+    h('div', { class: 'dae-dove', 'data-t': 'dove' }, a.dove),
+    h('div', { class: 'dae-scad', 'data-t': 'scadenze' }, scad.map(function (x) {
+      var g = giorniTra(OGGI, x.data);
+      return h('div', { class: 'r' }, h('span', { class: 'c' }, x.cosa), g < 0 ? chip('Scaduta il ' + breve(x.data), 'err', 'allarme') : g <= 30 ? chip('Scade il ' + breve(x.data), 'warn', 'scadenza') : chip('Fino al ' + breve(x.data), 'ok', 'check'));
+    })),
+    avvisi.length ? h('div', { class: 'dettaglio', 'data-t': 'avvisi' }, avvisi.map(function (m) { return m.t; }).join(' · ')) : null,
+    h('div', { class: 'ultimo', 'data-t': 'ultimo' }, 'Ultimo controllo: ' + breve(a.ultimo) + ' · ' + chiGia(a.chi)),
+    h('div', { class: 'btns' }, btns));
+}
+SCH.dae = function () {
+  schermaCod('DAE-11 · v4c'); Kit.titolo('Tutti i DAE');
+  var tutti = D.app.filter(function (a) { return a.tipo === 'DAE'; });
+  var pronti = tutti.filter(function (a) { return statoApp(a).liv === 'v'; }).length;
+  var guarda = tutti.filter(function (a) { return statoApp(a).liv === 'g'; }).length;
+  var rossi = tutti.filter(function (a) { return statoApp(a).liv === 'r'; }).length;
+  var tot = h('div', { class: 'dae-tot', 'data-t': 'totali' },
+    h('div', { class: 'card card-verde' }, h('div', { class: 'n' }, String(pronti)), h('div', { class: 'e' }, 'a posto')),
+    h('div', { class: 'card card-avviso' }, h('div', { class: 'n' }, String(guarda)), h('div', { class: 'e' }, 'da guardare')),
+    h('div', { class: 'card card-allarme' }, h('div', { class: 'n' }, String(rossi)), h('div', { class: 'e' }, 'da sistemare')));
+  var cont = h('div', { class: 'griglia g2', 'data-t': 'elenco-dae' });
+  var filtri = h('div', { class: 'filtri', role: 'group', 'aria-label': 'Filtro' });
+  var FD = [['tutti', 'Tutti'], ['presto', 'Da guardare'], ['sede', 'Della sede'], ['fuori', 'Fuori sede']];
+  function disegna() {
+    svuota(cont); svuota(filtri);
+    FD.forEach(function (f) { filtri.appendChild(h('button', { type: 'button', class: 'btn' + (filtroDae === f[0] ? ' on' : ''), 'data-f': f[0], onclick: function () { filtroDae = f[0]; disegna(); } }, f[1])); });
+    var q = norm(testoDae);
+    var el = tutti.filter(function (a) {
+      if (filtroDae === 'presto' && statoApp(a).liv === 'v') return false;
+      if (filtroDae === 'sede' && a.fuori) return false;
+      if (filtroDae === 'fuori' && !a.fuori) return false;
+      return !q || norm(a.nome + ' ' + posto(a.posto).nome + ' ' + a.dove + ' ' + a.matricola).indexOf(q) >= 0;
+    });
+    el.sort(function (x, y) { return urgenza(x) - urgenza(y) || (x.nome < y.nome ? -1 : 1); });
+    if (!el.length) { cont.appendChild(h('div', { class: 'card card-avviso', 'data-t': 'nessuno' }, 'Non trovo nessun DAE con questa ricerca. Prova con una sola parola, per esempio «atrio» o «A1».')); return; }
+    el.forEach(function (a) { cont.appendChild(cardDae(a)); });
+  }
+  var cerca = ricerca({ etichetta: 'Cerca un DAE', segnaposto: 'Per esempio: atrio, A1, matricola', al: function (t) { testoDae = t; disegna(); } });
+  $('input', cerca).value = testoDae;
+  disegna();
+  Kit.render([tot, cerca, h('div', { class: 'mt' }), filtri,
+    h('p', { class: 'sec', 'data-t': 'nota-avviso' }, 'Elettrodi e batteria in scadenza sono un avviso: servono a ricordare di cambiarli in tempo.'),
+    cont]);
 };
 
 /* ---------- Partenza ---------- */
