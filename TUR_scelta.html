@@ -570,6 +570,25 @@ table.tab tr.cliccabile { cursor: pointer; }
   .vista-sel { grid-template-columns: minmax(0, 1fr); }
 }
 
+
+/* ---------- MOBILE: rifiniture telefono (aggiunte, solo sotto 700px) ---------- */
+@media (max-width: 699px) {
+  /* i 7 giorni stanno tutti in una riga, senza scorrere di lato */
+  .striscia { gap: 3px; overflow-x: visible; }
+  .gchip { flex: 1 1 0; min-width: 0; padding-left: 0; padding-right: 0; }
+  .gchip .io { font-size: 13px; }
+  /* tasto Segnala meno ingombrante, ma sempre grande da toccare */
+  .segnala { min-width: 56px; min-height: 52px; padding: 0 14px; font-size: 16px; right: 8px; bottom: calc(var(--tab-h) + 8px); }
+  /* spazio in fondo: il contenuto non finisce sotto barra e tasto Segnala */
+  .bal-app .main, .main { padding-bottom: calc(var(--tab-h) + 96px); }
+  /* bottoni e campi grandi per dita e occhi stanchi */
+  .btn { min-height: 52px; }
+  .campo input, .campo select, .campo textarea, .ricerca input { min-height: 52px; font-size: 17px; }
+  .tabbar button { min-height: var(--tab-h); }
+  .modale { padding: 16px; }
+  .sheet-azioni .btn { flex: 1 1 100%; }
+  .toast { bottom: calc(var(--tab-h) + 72px); }
+}
 </style>
 </head>
 <body>
