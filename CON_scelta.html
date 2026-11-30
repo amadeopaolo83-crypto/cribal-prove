@@ -701,6 +701,34 @@ a { color: var(--c-verde); text-decoration: underline; }
 /* tasti con testo lungo: crescono in altezza, il testo non esce mai */
 .btn { height: auto; padding-top: 8px; padding-bottom: 8px; line-height: 1.25; }
 .btn-icona { height: 48px; padding: 0; }
+
+/* ===================================================================
+   TELEFONO (< 700 px) - rifinitura mobile 30-11. Solo aggiunte, il PC (>= 900 px) non cambia.
+   =================================================================== */
+@media (max-width: 699px) {
+  /* fascia di prova piu' compatta: data + menu + tasto in due righe */
+  .prova { padding: 6px 12px 8px; gap: 2px 8px; }
+  .prova .prova-ext { gap: 6px 8px; justify-content: space-between; width: 100%; }
+  .prova-sel { flex: 2 1 190px; max-width: none; min-width: 0; }
+  .prova-btn { flex: 1 1 96px; }
+  /* le 5 ore di prova: righe piene, nessun buco */
+  .ora-prova { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .ora-prova > .btn { grid-column: span 2; }
+  .ora-prova > .btn:nth-of-type(n+4) { grid-column: span 3; }
+  .ora-prova > .btn:nth-last-child(1):nth-child(odd) { grid-column: span 3; }
+  /* spazio in fondo: il contenuto non resta sotto il tasto Segnala e la barra */
+  .bal-app .main { padding-bottom: calc(var(--tab-h) + 88px); }
+  /* il tasto Segnala non copre piu' il testo a sinistra: resta a destra, piu' piccolo */
+  .segnala { right: 12px; bottom: calc(var(--tab-h) + 10px); padding: 0 14px; }
+  /* testi lunghi e numeri grandi non escono mai dal riquadro */
+  .tile-mezzo .nome, .testa-oggi .ora-g, .sommario .num { overflow-wrap: anywhere; }
+  .top .tit { overflow-wrap: anywhere; }
+  .toast { left: 12px; right: 12px; bottom: calc(var(--tab-h) + 70px); }
+  .modale { padding: 16px; }
+  .sheet { max-height: 92vh; max-height: 92dvh; }
+  .sheet-azioni { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .tabbar { padding-bottom: env(safe-area-inset-bottom, 0px); }
+}
 </style>
 </head>
 <body>
