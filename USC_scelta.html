@@ -743,6 +743,14 @@ a { color: var(--c-verde); text-decoration: underline; }
 }
 @media (max-width: 380px) { .passo-tit { font-size: 20px; } .tabbar button { font-size: 14px; } .top .marchio b { font-size: 17px; } }
 
+/* ---------- Telefono: titoli lunghi vanno a capo, niente puntini (solo mobile) ---------- */
+@media (max-width: 700px) {
+  .top .tit, .top h1.tit { white-space: normal; text-overflow: clip; overflow: visible; font-size: 19px; line-height: 1.2; overflow-wrap: anywhere; }
+  .top { min-height: 56px; }
+  .top .marchio b { font-size: 15px; }
+  .riga, .card { overflow-wrap: anywhere; }
+}
+
 /* animazioni ridotte per chi le ha spente nel telefono */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
